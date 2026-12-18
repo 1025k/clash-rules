@@ -435,8 +435,10 @@
     }
   }
 
-  // ==================== 1. 手机端播放页自动播放 ====================
-  function tryAutoPlay() {
+  // ==================== 1. 播放页持续自动播放（支持切集/自动连播） ====================
+  let lastAutoPlayUrl = '';
+
+  function triggerAutoPlay(force = false) {
     if (!document.body || !document.body.classList.contains('player-page')) return;
 
     const btn = document.getElementById('mobilePlayButton');
@@ -446,49 +448,78 @@
     }
 
     const video = document.querySelector('video');
-    if (video && video.paused) {
-      // 先尝试正常带声播放
-      video.play().catch(() => {
-        // 如果被手机浏览器策略拦截，静默兜底尝试静音自动播
+    if (!video) return;
+    if (!force && video.currentSrc === lastAutoPlayUrl && !video.paused) return;
+
+    if (video.paused) {
+      video.play().then(() => {
+        lastAutoPlayUrl = video.currentSrc || video.src || 'playing';
+      }).catch(() => {
+        // 被浏览器策略拦截自动发声时，静音起播兜底
         video.muted = true;
         video.play().then(() => {
+          lastAutoPlayUrl = video.currentSrc || video.src || 'playing';
           toast('浏览器限制自动发声，已静音自动播放（点音量取消静音）');
         }).catch(() => {});
       });
     }
   }
 
-  // 监听播放器 DOM 出现后立刻触发自动播放
   function watchPlayerAutoPlay() {
     if (!document.body || !document.body.classList.contains('player-page')) return;
-    let tries = 0;
-    const timer = setInterval(() => {
-      tries++;
-      const video = document.querySelector('video');
-      if (video && video.readyState >= 1) {
-        tryAutoPlay();
-        clearInterval(timer);
-      } else if (tries > 20) {
-        clearInterval(timer);
+
+    // 1. 监听原站 #mobilePlayButton 再次出现，以及新 <video> 插入
+    const observer = new MutationObserver(() => {
+      const btn = document.getElementById('mobilePlayButton');
+      if (btn && !btn.classList.contains('hidden')) {
+        triggerAutoPlay(true);
       }
-    }, 300);
-  }
+      bindVideoAutoPlayEvent();
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'src'],
+    });
+
+    // 2. 给 <video> 绑定 canplay / loadeddata 事件，每次换源就自动播
+    function bindVideoAutoPlayEvent() {
+      const video = document.querySelector('video');
+      if (!video || video._fxAutoBound) return;
+      video._fxAutoBound = true;
+
+      ['loadedmetadata', 'canplay'].forEach(evt => {
+        video.addEventListener(evt, () => {
+          // 如果当前是新剧集（src 变了）或还停在开头暂停状态
+          if (video.paused && video.currentTime < 2) {
+            triggerAutoPlay(true);
+          }
+        });
+      });
+    }
 
   // ==================== 2. 搜索页跳过选集弹窗，直进播放页 ====================
   function watchModalAutoSkip() {
     if (document.body && document.body.classList.contains('player-page')) return;
 
+    let skipped = false;
     const observer = new MutationObserver(() => {
-      const modal = document.getElementById('modalContent');
+      if (skipped) return;
+      // 兼容弹窗 #modalContent 或任何包含播放链接的弹窗容器
+      const modal = document.getElementById('modalContent') || document.querySelector('.modal.show, .modal.active, [role="dialog"]');
       if (!modal) return;
-      // 查找弹窗里第一个剧集链接或播放按钮
-      const firstEp = modal.querySelector('a[href*="player"], button[onclick*="play"], .episode-grid a, .episode-grid button');
+
+      const firstEp = modal.querySelector(
+        'a[href*="player"], a[href*="play"], button[onclick*="play"], .episode-grid a, .episode-grid button, .episode-list a, .episode-list button'
+      );
       if (firstEp) {
-        // 隐藏弹窗避免闪烁
+        skipped = true;
         const dialog = modal.closest('.modal, [role="dialog"]') || modal;
         dialog.style.visibility = 'hidden';
         firstEp.click();
-        observer.disconnect();
+        // 避免跳转失败后永久锁死
+        setTimeout(() => { skipped = false; }, 2000);
       }
     });
 
