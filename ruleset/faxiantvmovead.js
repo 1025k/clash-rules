@@ -482,22 +482,23 @@
       attributes: true,
       attributeFilter: ['class', 'src'],
     });
+  }
 
-    // 2. 给 <video> 绑定 canplay / loadeddata 事件，每次换源就自动播
-    function bindVideoAutoPlayEvent() {
-      const video = document.querySelector('video');
-      if (!video || video._fxAutoBound) return;
-      video._fxAutoBound = true;
+  // 2. 给 <video> 绑定 canplay / loadeddata 事件，每次换源就自动播
+  function bindVideoAutoPlayEvent() {
+    const video = document.querySelector('video');
+    if (!video || video._fxAutoBound) return;
+    video._fxAutoBound = true;
 
-      ['loadedmetadata', 'canplay'].forEach(evt => {
-        video.addEventListener(evt, () => {
-          // 如果当前是新剧集（src 变了）或还停在开头暂停状态
-          if (video.paused && video.currentTime < 2) {
-            triggerAutoPlay(true);
-          }
-        });
+    ['loadedmetadata', 'canplay'].forEach(evt => {
+      video.addEventListener(evt, () => {
+        // 如果当前是新剧集（src 变了）或还停在开头暂停状态
+        if (video.paused && video.currentTime < 2) {
+          triggerAutoPlay(true);
+        }
       });
-    }
+    });
+  }
 
   // ==================== 2. 搜索页跳过选集弹窗，直进播放页 ====================
   function watchModalAutoSkip() {
