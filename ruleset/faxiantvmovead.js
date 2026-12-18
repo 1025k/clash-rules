@@ -1,0 +1,512 @@
+// ==UserScript==
+// @name         发现TV 手机端 M3U8 去广告 + 布局优化（Soul 版）
+// @namespace    https://faxiantv.cc/
+// @version      1.1.0
+// @description  同步劫持清洗 m3u8 广告，播放器吸顶固定，剧集改为紧凑 5 列小方块，将「标广告 / 广告库」整合进自动连播栏并移除「复制链接」
+// @match        *://faxiantv.cc/*
+// @match        *://*.faxiantv.cc/*
+// @run-at       document-start
+// @grant        none
+// ==/UserScript==
+
+(function () {
+  'use strict';
+
+  const AD_KEYWORDS = /(adjump|\/ad\/|\/ads\/|_ad_|advertise|guanggao|m3u8ad|promo)/i;
+  const AD_DB_KEY = 'fx_mobile_ad_db';
+
+  // 可在这里直接粘贴电脑端「导出 JSON」里的指纹字符串数组
+  const PRESET_FINGERPRINTS = [
+    // "5.120,4.880,5.000"
+  ];
+
+  let activeBlocks = [];
+
+  // ==================== 本地指纹库 ====================
+  function loadDB() {
+    try {
+      const db = JSON.parse(localStorage.getItem(AD_DB_KEY) || '{"items":[]}');
+      return Array.isArray(db.items) ? db : { items: [] };
+    } catch (e) {
+      return { items: [] };
+    }
+  }
+
+  function saveDB(db) {
+    localStorage.setItem(AD_DB_KEY, JSON.stringify(db));
+  }
+
+  function getFingerprint(block) {
+    return block.segments.map(s => s.duration.toFixed(3)).join(',');
+  }
+
+  function getAllFingerprintSet() {
+    const set = new Set(PRESET_FINGERPRINTS);
+    const db = loadDB();
+    db.items.forEach(item => {
+      if (item.fp) set.add(item.fp);
+    });
+    return set;
+  }
+
+  // ==================== 轻提示 ====================
+  function toast(msg) {
+    const el = document.createElement('div');
+    el.textContent = msg;
+    el.style.cssText = [
+      'position:fixed', 'top:16px', 'left:50%', 'transform:translateX(-50%)',
+      'z-index:2147483647', 'background:rgba(15,23,42,0.92)', 'color:#fff',
+      'padding:8px 14px', 'border-radius:8px', 'font-size:13px',
+      'border:1px solid #38bdf8', 'pointer-events:none', 'max-width:85vw',
+      'text-align:center', 'line-height:1.4'
+    ].join(';');
+    (document.body || document.documentElement).appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+  }
+
+  // ==================== M3U8 清洗核心 ====================
+  function getPathPrefix(url) {
+    const clean = url.split('?')[0];
+    const idx = clean.lastIndexOf('/');
+    return idx !== -1 ? clean.slice(0, idx + 1) : clean.slice(0, 6);
+  }
+
+  function cleanM3u8(text) {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.some(l => l.startsWith('#EXT-X-STREAM-INF'))) {
+      return text;
+    }
+
+    const headerLines = [];
+    const blocks = [];
+    let current = { lines: [], segments: [], duration: 0 };
+    let pendingExtinf = null;
+    let pendingDur = 0;
+    let inHeader = true;
+
+    for (const line of lines) {
+      if (line.startsWith('#EXT-X-DISCONTINUITY')) {
+        if (current.segments.length > 0) {
+          blocks.push(current);
+          current = { lines: [], segments: [], duration: 0 };
+        }
+        inHeader = false;
+        continue;
+      }
+      if (line.startsWith('#EXTINF:')) {
+        inHeader = false;
+        pendingExtinf = line;
+        const m = line.match(/#EXTINF:([0-9.]+)/);
+        pendingDur = m ? parseFloat(m[1]) : 0;
+        continue;
+      }
+      if (line.startsWith('#')) {
+        if (line.startsWith('#EXT-X-ENDLIST')) continue;
+        if (inHeader) headerLines.push(line);
+        else current.lines.push(line);
+        continue;
+      }
+      inHeader = false;
+      current.segments.push({
+        extinf: pendingExtinf || `#EXTINF:${pendingDur},`,
+        duration: pendingDur,
+        url: line,
+      });
+      current.duration += pendingDur;
+      pendingExtinf = null;
+      pendingDur = 0;
+    }
+    if (current.segments.length > 0) blocks.push(current);
+    if (blocks.length <= 1) {
+      activeBlocks = blocks.map(b => ({ ...b, startTime: 0, endTime: b.duration }));
+      return text;
+    }
+
+    const fpSet = getAllFingerprintSet();
+    const totalSegments = blocks.reduce((s, b) => s + b.segments.length, 0);
+    const totalDuration = blocks.reduce((s, b) => s + b.duration, 0);
+
+    const prefixCount = {};
+    for (const b of blocks) {
+      b.avgDur = b.segments.length ? b.duration / b.segments.length : 0;
+      for (const s of b.segments) {
+        const p = getPathPrefix(s.url);
+        prefixCount[p] = (prefixCount[p] || 0) + 1;
+      }
+    }
+    let mainPrefix = '';
+    let maxHits = 0;
+    for (const [p, c] of Object.entries(prefixCount)) {
+      if (c > maxHits) { maxHits = c; mainPrefix = p; }
+    }
+    const hasReliablePrefix = totalSegments > 0 && (maxHits / totalSegments) >= 0.5;
+    const mainBlock = blocks.reduce((best, b) => (!best || b.segments.length > best.segments.length ? b : best), null);
+    const mainAvgDur = mainBlock ? mainBlock.avgDur : 0;
+
+    const isAdFlags = blocks.map((b, idx) => {
+      const isLast = idx === blocks.length - 1;
+      if (b.segments.some(s => AD_KEYWORDS.test(s.url))) return true;
+
+      const fp = getFingerprint(b);
+      if (b.segments.length >= 2 && fpSet.has(fp)) return true;
+
+      if (!hasReliablePrefix) return false;
+      const prefixHits = b.segments.filter(s => getPathPrefix(s.url) === mainPrefix).length;
+      const diffRatio = 1 - prefixHits / b.segments.length;
+
+      let score = 0;
+      if (diffRatio > 0.8) score += 35;
+      if (!isLast && b.duration <= 40 && b.segments.length <= 12) score += 30;
+      if (mainAvgDur > 0 && Math.abs(b.avgDur - mainAvgDur) > 1.5 && b.segments.length <= 15) score += 15;
+      if (isLast) score -= 40;
+      return score >= 65;
+    });
+
+    let removed = 0;
+    let removedSec = 0;
+    blocks.forEach((b, idx) => {
+      if (isAdFlags[idx]) {
+        removed += b.segments.length;
+        removedSec += b.duration;
+      }
+    });
+
+    if (removed === 0 || removed >= totalSegments || (totalDuration > 0 && removedSec / totalDuration > 0.2)) {
+      let c = 0;
+      activeBlocks = blocks.map(b => {
+        const startTime = c;
+        c += b.duration;
+        return { ...b, startTime, endTime: c };
+      });
+      return text;
+    }
+
+    const out = [...headerLines];
+    const kept = [];
+    let c = 0;
+    blocks.forEach((b, idx) => {
+      if (isAdFlags[idx]) return;
+      if (kept.length > 0) out.push('#EXT-X-DISCONTINUITY');
+      for (const l of b.lines) out.push(l);
+      for (const s of b.segments) {
+        out.push(s.extinf);
+        out.push(s.url);
+      }
+      const startTime = c;
+      c += b.duration;
+      kept.push({ ...b, startTime, endTime: c });
+    });
+    out.push('#EXT-X-ENDLIST');
+    activeBlocks = kept;
+
+    toast(`已自动过滤 ${removed} 个广告切片（约 ${removedSec.toFixed(0)}s）`);
+    return out.join('\n');
+  }
+
+  // ==================== 劫持 fetch 与 XHR（同步 getter 修复时序） ====================
+  const isM3u8Url = url => typeof url === 'string' && /\.m3u8(\?|$)/i.test(url);
+
+  const origFetch = window.fetch;
+  window.fetch = async function (...args) {
+    const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+    const res = await origFetch.apply(this, args);
+    if (!isM3u8Url(reqUrl)) return res;
+    try {
+      const text = await res.clone().text();
+      if (!text.includes('#EXTINF:')) return res;
+      const cleaned = cleanM3u8(text);
+      return new Response(cleaned, {
+        status: res.status,
+        statusText: res.statusText,
+        headers: res.headers,
+      });
+    } catch (e) {
+      return res;
+    }
+  };
+
+  const origOpen = XMLHttpRequest.prototype.open;
+  const origSend = XMLHttpRequest.prototype.send;
+
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    this._fxUrl = url;
+    this._fxCleaned = null;
+    return origOpen.call(this, method, url, ...rest);
+  };
+
+  XMLHttpRequest.prototype.send = function (...args) {
+    if (isM3u8Url(this._fxUrl)) {
+      const xhr = this;
+      const origGetterText = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'responseText').get;
+      const origGetterResp = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'response').get;
+
+      Object.defineProperty(xhr, 'responseText', {
+        configurable: true,
+        get() {
+          const raw = origGetterText.call(xhr);
+          if (xhr.readyState === 4 && typeof raw === 'string' && raw.includes('#EXTINF:')) {
+            if (xhr._fxCleaned === null) xhr._fxCleaned = cleanM3u8(raw);
+            return xhr._fxCleaned;
+          }
+          return raw;
+        },
+      });
+
+      Object.defineProperty(xhr, 'response', {
+        configurable: true,
+        get() {
+          const raw = origGetterResp.call(xhr);
+          if (xhr.readyState === 4 && (xhr.responseType === '' || xhr.responseType === 'text') && typeof raw === 'string' && raw.includes('#EXTINF:')) {
+            if (xhr._fxCleaned === null) xhr._fxCleaned = cleanM3u8(raw);
+            return xhr._fxCleaned;
+          }
+          return raw;
+        },
+      });
+    }
+    return origSend.apply(this, args);
+  };
+
+  // ==================== 标广告 / 广告库逻辑 ====================
+  function markCurrentAd() {
+    const video = document.querySelector('video');
+    if (!video || !activeBlocks.length) {
+      toast('未检测到正在播放的网页视频分段');
+      return;
+    }
+    const now = video.currentTime;
+    const hit = activeBlocks.find(b => now >= b.startTime && now < b.endTime);
+    if (!hit) {
+      toast('未定位到当前时间所在的分段');
+      return;
+    }
+    if (hit.segments.length < 2) {
+      toast('分段不足 2 个切片，为防误杀未收录');
+      return;
+    }
+    if (hit.duration > 90) {
+      toast(`当前分段长达 ${hit.duration.toFixed(0)}s，疑似正片已取消`);
+      return;
+    }
+    const fp = getFingerprint(hit);
+    const db = loadDB();
+    if (!db.items.some(i => i.fp === fp)) {
+      db.items.unshift({
+        fp,
+        segCount: hit.segments.length,
+        duration: Number(hit.duration.toFixed(1)),
+        time: new Date().toLocaleString(),
+      });
+      saveDB(db);
+      toast(`已记住广告指纹（${hit.segments.length}片/${hit.duration.toFixed(1)}s），已跳过本段`);
+    } else {
+      toast('该指纹已在库中，已跳过本段');
+    }
+    video.currentTime = Math.min(hit.endTime + 0.2, video.duration || hit.endTime);
+  }
+
+  function openAdManager() {
+    const db = loadDB();
+    const action = prompt(
+      `当前已存 ${db.items.length} 条指纹（内置 ${PRESET_FINGERPRINTS.length} 条）。\n输入：1=导出JSON  2=导入电脑端JSON  3=清空`,
+      '1'
+    );
+    if (action === '1') {
+      prompt('复制下面 JSON 备份：', JSON.stringify(db));
+    } else if (action === '2') {
+      const raw = prompt('粘贴电脑端导出的 JSON：');
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.items)) throw new Error();
+        saveDB(parsed);
+        toast(`成功导入 ${parsed.items.length} 条广告特征`);
+      } catch (e) {
+        toast('JSON 格式不正确');
+      }
+    } else if (action === '3') {
+      if (confirm('确定清空手机端广告库？')) {
+        saveDB({ items: [] });
+        toast('已清空');
+      }
+    }
+  }
+
+  // ==================== 播放页布局改造 ====================
+  function injectStyles() {
+    if (document.getElementById('fx-mobile-style')) return;
+    const style = document.createElement('style');
+    style.id = 'fx-mobile-style';
+    style.textContent = `
+      /* 1. 播放器吸顶固定，页面滚动时不动 */
+      body.player-page .player-main > .player-card:first-child {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 999 !important;
+        margin-bottom: 8px !important;
+        padding: 4px !important;
+        background: var(--bg, #0f172a) !important;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45) !important;
+      }
+
+      /* 2. 自动连播栏紧凑横排 */
+      body.player-page .link-tools {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        padding: 8px 10px !important;
+      }
+      body.player-page .link-tools .fx-inline-actions {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+      }
+      body.player-page .link-tools .fx-act-btn {
+        padding: 6px 10px !important;
+        border-radius: 6px !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        white-space: nowrap !important;
+        cursor: pointer !important;
+        line-height: 1.2 !important;
+      }
+      body.player-page .link-tools .fx-act-mark {
+        border: 1px solid #f59e0b !important;
+        background: rgba(245, 158, 11, 0.14) !important;
+        color: #fbbf24 !important;
+      }
+      body.player-page .link-tools .fx-act-mgr {
+        border: 1px solid #475569 !important;
+        background: rgba(30, 41, 59, 0.8) !important;
+        color: #cbd5e1 !important;
+      }
+
+      /* 3. 隐藏原版「复制链接」按钮 */
+      body.player-page .link-tools button[onclick*="copyLink"] {
+        display: none !important;
+      }
+
+      /* 4. 剧集列表改成紧凑 5 列小方块 */
+      body.player-page #episodesList.episode-grid {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+      }
+      body.player-page #episodesList.episode-grid button,
+      body.player-page #episodesList.episode-grid a {
+        padding: 7px 2px !important;
+        font-size: 12px !important;
+        min-height: 0 !important;
+        line-height: 1.2 !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function enhancePlayerPage() {
+    if (!document.body || !document.body.classList.contains('player-page')) return;
+
+    injectStyles();
+
+    const linkTools = document.querySelector('.link-tools');
+    if (linkTools && !linkTools.querySelector('.fx-inline-actions')) {
+      const wrap = document.createElement('div');
+      wrap.className = 'fx-inline-actions';
+
+      const markBtn = document.createElement('button');
+      markBtn.type = 'button';
+      markBtn.className = 'fx-act-btn fx-act-mark';
+      markBtn.textContent = '标广告';
+      markBtn.addEventListener('click', markCurrentAd);
+
+      const mgrBtn = document.createElement('button');
+      mgrBtn.type = 'button';
+      mgrBtn.className = 'fx-act-btn fx-act-mgr';
+      mgrBtn.textContent = '广告库';
+      mgrBtn.addEventListener('click', openAdManager);
+
+      wrap.append(markBtn, mgrBtn);
+      linkTools.appendChild(wrap);
+    }
+  }
+
+  // ==================== 1. 手机端播放页自动播放 ====================
+  function tryAutoPlay() {
+    if (!document.body || !document.body.classList.contains('player-page')) return;
+
+    const btn = document.getElementById('mobilePlayButton');
+    if (btn && !btn.classList.contains('hidden')) {
+      btn.click();
+      btn.classList.add('hidden');
+    }
+
+    const video = document.querySelector('video');
+    if (video && video.paused) {
+      // 先尝试正常带声播放
+      video.play().catch(() => {
+        // 如果被手机浏览器策略拦截，静默兜底尝试静音自动播
+        video.muted = true;
+        video.play().then(() => {
+          toast('浏览器限制自动发声，已静音自动播放（点音量取消静音）');
+        }).catch(() => {});
+      });
+    }
+  }
+
+  // 监听播放器 DOM 出现后立刻触发自动播放
+  function watchPlayerAutoPlay() {
+    if (!document.body || !document.body.classList.contains('player-page')) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries++;
+      const video = document.querySelector('video');
+      if (video && video.readyState >= 1) {
+        tryAutoPlay();
+        clearInterval(timer);
+      } else if (tries > 20) {
+        clearInterval(timer);
+      }
+    }, 300);
+  }
+
+  // ==================== 2. 搜索页跳过选集弹窗，直进播放页 ====================
+  function watchModalAutoSkip() {
+    if (document.body && document.body.classList.contains('player-page')) return;
+
+    const observer = new MutationObserver(() => {
+      const modal = document.getElementById('modalContent');
+      if (!modal) return;
+      // 查找弹窗里第一个剧集链接或播放按钮
+      const firstEp = modal.querySelector('a[href*="player"], button[onclick*="play"], .episode-grid a, .episode-grid button');
+      if (firstEp) {
+        // 隐藏弹窗避免闪烁
+        const dialog = modal.closest('.modal, [role="dialog"]') || modal;
+        dialog.style.visibility = 'hidden';
+        firstEp.click();
+        observer.disconnect();
+      }
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function init() {
+    if (document.body && document.body.classList.contains('player-page')) {
+      enhancePlayerPage();
+      watchPlayerAutoPlay();
+    } else {
+      watchModalAutoSkip();
+    }
+  }
+
+  if (document.body) {
+    init();
+  } else {
+    document.addEventListener('DOMContentLoaded', init);
+  }
+})();
