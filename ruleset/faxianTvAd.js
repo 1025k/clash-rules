@@ -14,7 +14,14 @@
 
   const AD_KEYWORDS = /(adjump|\/ad\/|\/ads\/|_ad_|advertise|guanggao|m3u8ad|promo)/i;
   const AD_DB_KEY = 'fx_mobile_ad_db';
-
+  const _open = window.open;
+  window.open = function (url, target, features) {
+    if (url && typeof url === 'string' && url.includes('player')) {
+      window.location.href = url;
+      return null;
+    }
+    return _open.call(this, url, target, features);
+  };
   // 可在这里直接粘贴电脑端「导出 JSON」里的指纹字符串数组
   const PRESET_FINGERPRINTS = [
     // "5.120,4.880,5.000"
@@ -435,11 +442,29 @@
     }
   }
 
-  // ==================== 1. 播放页持续自动播放（支持切集/自动连播） ====================
+  // ==================== 1. 播放页持续自动播放（防重播当前集） ====================
   let lastAutoPlayUrl = '';
+  let lastEpisodeText = '';
+
+  function getEpisodeText() {
+    const el = document.getElementById('episodeInfo');
+    return el ? el.textContent.trim() : '';
+  }
 
   function triggerAutoPlay(force = false) {
     if (!document.body || !document.body.classList.contains('player-page')) return;
+
+    const video = document.querySelector('video');
+    if (!video) return;
+
+    // 关键修复：如果当前集已经播完，绝不重新 play()，交给原站去自动连播下一集
+    if (video.ended) return;
+
+    const curSrc = video.currentSrc || video.src || '';
+    const curEp = getEpisodeText();
+
+    // 只要不是强制触发，且还是同一集同一个地址，就不重复干预
+    if (!force && curSrc && curSrc === lastAutoPlayUrl && curEp === lastEpisodeText) return;
 
     const btn = document.getElementById('mobilePlayButton');
     if (btn && !btn.classList.contains('hidden')) {
@@ -447,19 +472,16 @@
       btn.classList.add('hidden');
     }
 
-    const video = document.querySelector('video');
-    if (!video) return;
-    if (!force && video.currentSrc === lastAutoPlayUrl && !video.paused) return;
-
     if (video.paused) {
       video.play().then(() => {
-        lastAutoPlayUrl = video.currentSrc || video.src || 'playing';
+        lastAutoPlayUrl = curSrc;
+        lastEpisodeText = curEp;
       }).catch(() => {
-        // 被浏览器策略拦截自动发声时，静音起播兜底
         video.muted = true;
         video.play().then(() => {
-          lastAutoPlayUrl = video.currentSrc || video.src || 'playing';
-          toast('浏览器限制自动发声，已静音自动播放（点音量取消静音）');
+          lastAutoPlayUrl = curSrc;
+          lastEpisodeText = curEp;
+          toast('浏览器限制自动发声，已静音自动播放');
         }).catch(() => {});
       });
     }
@@ -468,20 +490,49 @@
   function watchPlayerAutoPlay() {
     if (!document.body || !document.body.classList.contains('player-page')) return;
 
-    // 1. 监听原站 #mobilePlayButton 再次出现，以及新 <video> 插入
+    function bindVideoAutoPlayEvent() {
+      const video = document.querySelector('video');
+      if (!video || video._fxAutoBound) return;
+      video._fxAutoBound = true;
+
+      // 播完时重置标记，等待新集加载
+      video.addEventListener('ended', () => {
+        lastAutoPlayUrl = '';
+      });
+
+      ['loadedmetadata', 'canplay'].forEach(evt => {
+        video.addEventListener(evt, () => {
+          // 只有真正未结束、处于暂停且位于开头时才自动播
+          if (!video.ended && video.paused && video.currentTime < 2) {
+            triggerAutoPlay(false);
+          }
+        });
+      });
+    }
+
     const observer = new MutationObserver(() => {
-      const btn = document.getElementById('mobilePlayButton');
-      if (btn && !btn.classList.contains('hidden')) {
-        triggerAutoPlay(true);
-      }
       bindVideoAutoPlayEvent();
+      const curEp = getEpisodeText();
+      // 如果原站的“第 X / Y 集”文字变了，说明确实切到下一集了
+      if (curEp && curEp !== lastEpisodeText) {
+        setTimeout(() => triggerAutoPlay(true), 500);
+      }
     });
     observer.observe(document.body, {
       childList: true,
       subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'src'],
+      characterData: true,
     });
+
+    document.addEventListener('click', e => {
+      if (e.target.closest('#prevButton, #nextButton, #episodesList button, #episodesList a')) {
+        lastAutoPlayUrl = '';
+        setTimeout(() => triggerAutoPlay(true), 600);
+      }
+    });
+
+    bindVideoAutoPlayEvent();
+    setTimeout(() => triggerAutoPlay(true), 400);
   }
 
   // 2. 给 <video> 绑定 canplay / loadeddata 事件，每次换源就自动播
@@ -500,31 +551,55 @@
     });
   }
 
-  // ==================== 2. 搜索页跳过选集弹窗，直进播放页 ====================
+  // ==================== 2. 搜索页跳过选集弹窗，当前窗口直进播放页 ====================
   function watchModalAutoSkip() {
     if (document.body && document.body.classList.contains('player-page')) return;
 
     let skipped = false;
-    const observer = new MutationObserver(() => {
+    const trySkip = () => {
       if (skipped) return;
-      // 兼容弹窗 #modalContent 或任何包含播放链接的弹窗容器
-      const modal = document.getElementById('modalContent') || document.querySelector('.modal.show, .modal.active, [role="dialog"]');
-      if (!modal) return;
+      const modal = document.getElementById('modal');
+      const content = document.getElementById('modalContent');
+      if (!modal || !content) return;
+      if (modal.classList.contains('hidden')) return;
 
-      const firstEp = modal.querySelector(
-        'a[href*="player"], a[href*="play"], button[onclick*="play"], .episode-grid a, .episode-grid button, .episode-list a, .episode-list button'
+      const firstEp = content.querySelector(
+        'a[href*="player"], a[href*="play"], button[onclick], a[onclick], .episode-grid > *, .episode-list > *, .modal-body button, .modal-body a'
       );
-      if (firstEp) {
-        skipped = true;
-        const dialog = modal.closest('.modal, [role="dialog"]') || modal;
-        dialog.style.visibility = 'hidden';
-        firstEp.click();
-        // 避免跳转失败后永久锁死
-        setTimeout(() => { skipped = false; }, 2000);
-      }
-    });
+      if (!firstEp) return;
 
-    observer.observe(document.body, { childList: true, subtree: true });
+      skipped = true;
+      modal.style.visibility = 'hidden';
+
+      // 优先直接提取 href 在当前窗口跳转，彻底避免新开标签页
+      const link = firstEp.tagName === 'A' ? firstEp : firstEp.querySelector('a[href]');
+      if (link && link.getAttribute('href') && !link.getAttribute('href').startsWith('javascript:')) {
+        window.location.href = link.href;
+        return;
+      }
+
+      // 兜底：强制移除 target="_blank" 后再点击，并顺手关闭当前页弹窗
+      if (firstEp.getAttribute && firstEp.getAttribute('target') === '_blank') {
+        firstEp.setAttribute('target', '_self');
+      }
+      firstEp.click();
+
+      const closeBtn = modal.querySelector('.modal-close-button');
+      if (closeBtn) closeBtn.click();
+
+      setTimeout(() => {
+        skipped = false;
+        modal.style.visibility = '';
+      }, 2500);
+    };
+
+    const observer = new MutationObserver(trySkip);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class'],
+    });
   }
 
   function init() {
