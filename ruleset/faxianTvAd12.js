@@ -759,6 +759,11 @@
         background: rgba(56, 189, 248, 0.16) !important;
         color: #38bdf8 !important;
       }
+      /* 单集时隐藏上下集按钮，标题居中 */
+      body.player-page .episode-nav.fx-single-ep #prevButton,
+      body.player-page .episode-nav.fx-single-ep #nextButton {
+        display: none !important;
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -1024,6 +1029,11 @@
     if (titleSpan && rawTitle && titleSpan.textContent !== rawTitle) {
       titleSpan.textContent = rawTitle;
     }
+    // 判断总集数是否 ≤ 1（优先看选集列表数量，其次看 "第 1 / 1 集" 文本）
+    const epCount = document.querySelectorAll('#episodesList button, #episodesList a').length;
+    const epMatch = epInfo.textContent.match(/\/\s*(\d+)/);
+    const totalEps = epMatch ? Number(epMatch[1]) : epCount;
+    nav.classList.toggle('fx-single-ep', totalEps <= 1);
   }
   
   function init() {
