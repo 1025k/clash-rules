@@ -442,9 +442,10 @@
     }
   }
 
-  // ==================== 1. 播放页持续自动播放（防重播当前集） ====================
+  // ==================== 1. 播放页持续自动播放（防重播当前集 + 分辨率检测） ====================
   let lastAutoPlayUrl = '';
   let lastEpisodeText = '';
+  let mainRes = ''; // 记录主片分辨率，例如 "1920x1080"
 
   function getEpisodeText() {
     const el = document.getElementById('episodeInfo');
@@ -476,7 +477,6 @@
       video.play().then(() => {
         lastAutoPlayUrl = curSrc;
         lastEpisodeText = curEp;
-        // 播放成功后延迟 1.2 秒隐藏控制条
         setTimeout(hideController, 1200);
       }).catch(() => {
         video.muted = true;
@@ -501,23 +501,26 @@
       // 播完时重置标记，等待新集加载
       video.addEventListener('ended', () => {
         lastAutoPlayUrl = '';
+        mainRes = '';
       });
 
       ['loadedmetadata', 'canplay'].forEach(evt => {
         video.addEventListener(evt, () => {
-          // 只有真正未结束、处于暂停且位于开头时才自动播
           if (!video.ended && video.paused && video.currentTime < 2) {
             triggerAutoPlay(false);
           }
         });
       });
+
+      // 监听分辨率变化（移出 forEach，只绑定一次）
+      video.addEventListener('resize', () => checkResolutionAd(video));
     }
 
     const observer = new MutationObserver(() => {
       bindVideoAutoPlayEvent();
       const curEp = getEpisodeText();
-      // 如果原站的“第 X / Y 集”文字变了，说明确实切到下一集了
       if (curEp && curEp !== lastEpisodeText) {
+        mainRes = '';
         setTimeout(() => triggerAutoPlay(true), 500);
       }
     });
@@ -530,6 +533,7 @@
     document.addEventListener('click', e => {
       if (e.target.closest('#prevButton, #nextButton, #episodesList button, #episodesList a')) {
         lastAutoPlayUrl = '';
+        mainRes = '';
         setTimeout(() => triggerAutoPlay(true), 600);
       }
     });
@@ -551,6 +555,8 @@
           triggerAutoPlay(true);
         }
       });
+      // 4. 新增：监听分辨率变化
+      video.addEventListener('resize', () => checkResolutionAd(video));
     });
   }
 
@@ -605,6 +611,46 @@
     });
   }
 
+  // ==================== 分辨率突变检测（自动跳过 + 自动入库） ====================
+  let mainRes = ''; // 记录主片分辨率，例如 "1920x1080"
+  let resDurations = {}; // 简单统计各分辨率停留时长
+  
+  function checkResolutionAd(video) {
+    if (!video || !video.videoWidth || !video.videoHeight || !activeBlocks.length) return;
+    const curRes = `${video.videoWidth}x${video.videoHeight}`;
+    const now = video.currentTime;
+    const hit = activeBlocks.find(b => now >= b.startTime && now < b.endTime);
+    if (!hit) return;
+  
+    // 还没确定主片分辨率时，把持续时间超过 90 秒的分段当成正片基准
+    if (!mainRes && hit.duration > 90) {
+      mainRes = curRes;
+      return;
+    }
+  
+    // 如果已经知道正片分辨率，且当前突变到了另一个分辨率
+    if (mainRes && curRes !== mainRes) {
+      // 安全限制：只处理小于 90 秒且至少 2 个切片的短分段，防误杀
+      if (hit.segments.length >= 2 && hit.duration <= 90) {
+        const fp = getFingerprint(hit);
+        const db = loadDB();
+        if (!db.items.some(i => i.fp === fp)) {
+          db.items.unshift({
+            fp,
+            segCount: hit.segments.length,
+            duration: Number(hit.duration.toFixed(1)),
+            time: new Date().toLocaleString() + ' (分辨率异常)',
+          });
+          saveDB(db);
+          toast(`检测到分辨率异常(${curRes})，已跳过并加入广告库`);
+        } else {
+          toast(`检测到分辨率异常(${curRes})，已自动跳过`);
+        }
+        video.currentTime = Math.min(hit.endTime + 0.2, video.duration || hit.endTime);
+      }
+    }
+  }
+  
   // ==================== 自动隐藏 DPlayer 控制条 ====================
   function hideController() {
     // 1. 清除当前焦点，避免控制条因聚焦一直显示
