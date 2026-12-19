@@ -547,62 +547,75 @@
         overflow: hidden !important;
         text-overflow: ellipsis !important;
       }
-      /* 5. 剧场模式：直接把父容器 .player-card 提升为全屏黑底，彻底避开 z-index 遮挡 */
+      /* 5. 沉浸式剧场模式（关灯 + 无边框宽屏 + 弱化周边控件，保留选集可用） */
       body.fx-theater-mode {
-        overflow: hidden !important;
+        background: #05070b !important;
+        transition: background 0.25s ease !important;
       }
-      body.fx-theater-mode .player-main > .player-card:first-child {
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100vw !important;
-        height: 100% !important;
-        max-width: none !important;
-        max-height: none !important;
+      /* 隐藏顶部悬浮图标、标题和页脚，减少视觉干扰 */
+      body.fx-theater-mode .corner-button,
+      body.fx-theater-mode .player-header,
+      body.fx-theater-mode .site-footer {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        height: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
+        overflow: hidden !important;
+      }
+      /* 主容器取消左右留白，让播放器左右贴边 */
+      body.fx-theater-mode .player-main {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        padding-top: 0 !important;
+        max-width: 100% !important;
+      }
+      /* 播放器卡片：无边框贴边 + 沉浸暗光阴影 + 略微增高 */
+      body.fx-theater-mode .player-main > .player-card:first-child {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 999 !important;
+        margin: 0 0 10px 0 !important;
+        padding: 0 !important;
+        border: none !important;
         border-radius: 0 !important;
         background: #000 !important;
-        z-index: 2147483640 !important;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(56, 189, 248, 0.16) !important;
       }
       body.fx-theater-mode .player-box,
       body.fx-theater-mode #player {
         width: 100% !important;
-        height: 100% !important;
-        max-width: none !important;
-        max-height: none !important;
-        aspect-ratio: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
+        max-height: 62vh !important;
+        border-radius: 0 !important;
         background: #000 !important;
       }
       body.fx-theater-mode #player video {
-        width: 100% !important;
-        height: 100% !important;
         object-fit: contain !important;
       }
-      /* 剧场模式右上角悬浮退出按钮 */
-      #fx-theater-exit {
-        display: none;
-        position: fixed;
-        top: 12px;
-        right: 12px;
-        z-index: 2147483646;
-        padding: 6px 12px;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.35);
-        background: rgba(15, 23, 42, 0.65);
-        color: #f8fafc;
-        font-size: 12px;
-        backdrop-filter: blur(4px);
+      /* 下方的切集栏、连播栏、剧集卡片：暗化退后，不抢画面焦点 */
+      body.fx-theater-mode .player-main > .player-card:not(:first-child) {
+        margin-left: 8px !important;
+        margin-right: 8px !important;
+        background: rgba(15, 23, 42, 0.52) !important;
+        border: 1px solid rgba(148, 163, 184, 0.12) !important;
+        box-shadow: none !important;
+        opacity: 0.72 !important;
+        transition: opacity 0.2s ease !important;
       }
-      body.fx-theater-mode #fx-theater-exit {
-        display: block;
+      body.fx-theater-mode .player-main > .player-card:not(:first-child):active,
+      body.fx-theater-mode .player-main > .player-card:not(:first-child):hover {
+        opacity: 1 !important;
       }
-      /* 剧场按钮样式 */
+      /* 剧场按钮样式：开启时高亮为琥珀暖色“开灯”状态 */
       body.player-page .link-tools .fx-act-theater {
         border: 1px solid #38bdf8 !important;
         background: rgba(56, 189, 248, 0.14) !important;
         color: #38bdf8 !important;
+      }
+      body.fx-theater-mode .link-tools .fx-act-theater {
+        border: 1px solid #f59e0b !important;
+        background: rgba(245, 158, 11, 0.18) !important;
+        color: #fbbf24 !important;
       }
     `;
     (document.head || document.documentElement).appendChild(style);
