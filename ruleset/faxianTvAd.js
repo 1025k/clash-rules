@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         发现TV 手机端 M3U8 去广告 + 布局优化（Soul 版）
 // @namespace    https://faxiantv.cc/
-// @version      1.3.0
+// @version      1.3.1
 // @description  同步劫持清洗 m3u8 广告，播放器吸顶固定，剧集改为紧凑 5 列小方块，将「标广告 / 广告库」整合进自动连播栏并移除「复制链接」
 // @match        *://faxiantv.cc/*
 // @match        *://*.faxiantv.cc/*
@@ -14,6 +14,24 @@
 
   const AD_KEYWORDS = /(adjump|\/ad\/|\/ads\/|_ad_|advertise|guanggao|m3u8ad|promo)/i;
   const AD_DB_KEY = 'fx_mobile_ad_db';
+  function loadLogs() {
+    try {
+      const logs = JSON.parse(localStorage.getItem(AD_LOG_KEY) || '[]');
+      return Array.isArray(logs) ? logs : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function addLog(entry) {
+    const logs = loadLogs();
+    logs.unshift({
+      time: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+      ...entry,
+    });
+    // 最多保留最近 30 条记录，防止 localStorage 膨胀
+    localStorage.setItem(AD_LOG_KEY, JSON.stringify(logs.slice(0, 30)));
+  }
   const _open = window.open;
   window.open = function (url, target, features) {
     if (url && typeof url === 'string' && url.includes('player')) {
@@ -63,7 +81,7 @@
     el.style.cssText = [
       'position:fixed', 'top:16px', 'left:50%', 'transform:translateX(-50%)',
       'z-index:2147483647', 'background:rgba(15,23,42,0.92)', 'color:#fff',
-      'padding:8px 14px', 'border-radius:8px', 'font-size:13px',
+      'padding:8px 14px', 'border-radius:8px', 'font-size:8px',
       'border:1px solid #38bdf8', 'pointer-events:none', 'max-width:85vw',
       'text-align:center', 'line-height:1.4'
     ].join(';');
@@ -205,8 +223,11 @@
     });
     out.push('#EXT-X-ENDLIST');
     activeBlocks = kept;
-
-    toast(`过滤 ${removed} 个ad切片（约 ${removedSec.toFixed(0)}s）`);
+    addLog({
+      type: 'M3U8清洗',
+      detail: `过滤 ${removed} 片 / 约 ${removedSec.toFixed(1)}s`,
+    });
+    toast(`主动过滤 ${removed} 个ad切片：${removedSec.toFixed(0)}s）`);
     return out.join('\n');
   }
 
@@ -305,6 +326,10 @@
         time: new Date().toLocaleString(),
       });
       saveDB(db);
+      addLog({
+        type: 'M3U8清洗',
+        detail: `过滤 ${removed} 片 / 约 ${removedSec.toFixed(1)}s`,
+      });
       toast(`已记住广告指纹（${hit.segments.length}片/${hit.duration.toFixed(1)}s），已跳过本段`);
     } else {
       toast('该指纹已在库中，已跳过本段');
@@ -312,31 +337,137 @@
     video.currentTime = Math.min(hit.endTime + 0.2, video.duration || hit.endTime);
   }
 
+  // ==================== 广告库 & 拦截日志弹窗 ====================
   function openAdManager() {
-    const db = loadDB();
-    const action = prompt(
-      `当前已存 ${db.items.length} 条指纹（内置 ${PRESET_FINGERPRINTS.length} 条）。\n输入：1=导出JSON  2=导入电脑端JSON  3=清空`,
-      '1'
-    );
-    if (action === '1') {
-      prompt('复制下面 JSON 备份：', JSON.stringify(db));
-    } else if (action === '2') {
-      const raw = prompt('粘贴电脑端导出的 JSON：');
-      if (!raw) return;
-      try {
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.items)) throw new Error();
-        saveDB(parsed);
-        toast(`成功导入 ${parsed.items.length} 条广告特征`);
-      } catch (e) {
-        toast('JSON 格式不正确');
-      }
-    } else if (action === '3') {
-      if (confirm('确定清空手机端广告库？')) {
-        saveDB({ items: [] });
-        toast('已清空');
-      }
+    const old = document.getElementById('fx-ad-modal');
+    if (old) {
+      old.remove();
+      return;
     }
+
+    const modal = document.createElement('div');
+    modal.id = 'fx-ad-modal';
+    modal.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:2147483647',
+      'background:rgba(0,0,0,0.65)', 'backdrop-filter:blur(4px)',
+      'display:flex', 'align-items:center', 'justify-content:center',
+      'padding:14px'
+    ].join(';');
+
+    const card = document.createElement('div');
+    card.style.cssText = [
+      'width:100%', 'max-width:420px', 'max-height:82vh',
+      'background:#0f172a', 'color:#e2e8f0',
+      'border:1px solid #334155', 'border-radius:12px',
+      'display:flex', 'flex-direction:column', 'overflow:hidden',
+      'font-size:13px', 'box-shadow:0 12px 32px rgba(0,0,0,0.6)'
+    ].join(';');
+
+    function render() {
+      const db = loadDB();
+      const logs = loadLogs();
+
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #1e293b;">
+          <strong style="font-size:15px;color:#38bdf8;">广告库与拦截日志</strong>
+          <button id="fx-m-close" style="background:none;border:none;color:#94a3b8;font-size:20px;line-height:1;padding:0 4px;cursor:pointer;">&times;</button>
+        </div>
+
+        <div style="display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid #1e293b;flex-wrap:wrap;">
+          <button id="fx-m-export" style="padding:6px 10px;border-radius:6px;border:1px solid #38bdf8;background:rgba(56,189,248,0.12);color:#38bdf8;font-size:12px;">导出 JSON</button>
+          <button id="fx-m-import" style="padding:6px 10px;border-radius:6px;border:1px solid #22c55e;background:rgba(34,197,94,0.12);color:#4ade80;font-size:12px;">导入 JSON</button>
+          <button id="fx-m-clear-db" style="padding:6px 10px;border-radius:6px;border:1px solid #f59e0b;background:rgba(245,158,11,0.12);color:#fbbf24;font-size:12px;">清空指纹库</button>
+          <button id="fx-m-clear-log" style="padding:6px 10px;border-radius:6px;border:1px solid #475569;background:rgba(71,85,105,0.2);color:#cbd5e1;font-size:12px;">清空日志</button>
+        </div>
+
+        <div style="overflow-y:auto;padding:12px 14px;flex:1;">
+          <div style="margin-bottom:14px;">
+            <div style="font-weight:600;color:#fbbf24;margin-bottom:6px;">
+              最近拦截记录（${logs.length}）
+            </div>
+            <div id="fx-m-logs" style="display:flex;flex-direction:column;gap:6px;">
+              ${logs.length === 0
+                ? '<div style="color:#64748b;font-size:12px;">暂无拦截记录</div>'
+                : logs.map(l => `
+                  <div style="background:#1e293b;padding:7px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span style="color:#f8fafc;font-size:12px;">[${l.type}] ${l.detail}</span>
+                    <span style="color:#64748b;font-size:11px;white-space:nowrap;">${l.time || ''}</span>
+                  </div>
+                `).join('')
+              }
+            </div>
+          </div>
+
+          <div>
+            <div style="font-weight:600;color:#38bdf8;margin-bottom:6px;">
+              特征指纹库（本地 ${db.items.length} 条 / 内置 ${PRESET_FINGERPRINTS.length} 条）
+            </div>
+            <div id="fx-m-items" style="display:flex;flex-direction:column;gap:6px;">
+              ${db.items.length === 0
+                ? '<div style="color:#64748b;font-size:12px;">本地库为空，播放时可点「标广告」收录</div>'
+                : db.items.map((item, idx) => `
+                  <div style="background:#1e293b;padding:8px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <div style="min-width:0;">
+                      <div style="color:#f8fafc;font-size:12px;">${item.segCount || '?'} 片 / ${item.duration || '?'}s</div>
+                      <div style="color:#64748b;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.fp}</div>
+                      <div style="color:#475569;font-size:10px;">${item.time || ''}</div>
+                    </div>
+                    <button data-del-idx="${idx}" style="flex-shrink:0;padding:4px 8px;border-radius:5px;border:1px solid #ef4444;background:rgba(239,68,68,0.12);color:#f87171;font-size:11px;">删除</button>
+                  </div>
+                `).join('')
+              }
+            </div>
+          </div>
+        </div>
+      `;
+
+      card.querySelector('#fx-m-close').onclick = () => modal.remove();
+      card.querySelector('#fx-m-export').onclick = () => {
+        prompt('复制下面 JSON 备份或发到电脑端：', JSON.stringify(loadDB()));
+      };
+      card.querySelector('#fx-m-import').onclick = () => {
+        const raw = prompt('粘贴电脑端导出的 JSON：');
+        if (!raw) return;
+        try {
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.items)) throw new Error();
+          saveDB(parsed);
+          toast(`成功导入 ${parsed.items.length} 条广告特征`);
+          render();
+        } catch (e) {
+          toast('JSON 格式不正确');
+        }
+      };
+      card.querySelector('#fx-m-clear-db').onclick = () => {
+        if (!confirm('确定清空本地特征指纹库？')) return;
+        saveDB({ items: [] });
+        toast('已清空指纹库');
+        render();
+      };
+      card.querySelector('#fx-m-clear-log').onclick = () => {
+        localStorage.removeItem(AD_LOG_KEY);
+        toast('已清空日志');
+        render();
+      };
+      card.querySelectorAll('[data-del-idx]').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.getAttribute('data-del-idx'));
+          const cur = loadDB();
+          cur.items.splice(idx, 1);
+          saveDB(cur);
+          toast('已删除该条指纹');
+          render();
+        };
+      });
+    }
+
+    modal.addEventListener('click', e => {
+      if (e.target === modal) modal.remove();
+    });
+
+    modal.appendChild(card);
+    document.body.appendChild(modal);
+    render();
   }
 
   // ==================== 播放页布局改造 ====================
@@ -640,6 +771,10 @@
             time: new Date().toLocaleString() + ' (分辨率异常)',
           });
           saveDB(db);
+          addLog({
+            type: 'M3U8清洗',
+            detail: `过滤 ${removed} 片 / 约 ${removedSec.toFixed(1)}s`,
+          });
           toast(`检测到分辨率异常(${curRes})，已跳过并加入广告库`);
         } else {
           toast(`检测到分辨率异常(${curRes})，已自动跳过`);
