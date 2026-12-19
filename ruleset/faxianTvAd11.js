@@ -718,6 +718,47 @@
       body.fx-theater-mode #episodeInfo {
         color: #64748b !important;
       }
+      /* 关灯模式下：自动连播、剧场(开灯)、标广告、广告库 统一暗色通透质感 */
+      body.player-page.fx-theater-mode #autoplayNextButton.autoplay-switch {
+        border-color: rgba(148, 163, 184, 0.25) !important;
+        background: rgba(30, 41, 59, 0.72) !important;
+        color: #cbd5e1 !important;
+      }
+      body.player-page.fx-theater-mode #autoplayNextButton[aria-pressed="true"] {
+        border-color: #38bdf8 !important;
+        background: rgba(56, 189, 248, 0.16) !important;
+        color: #38bdf8 !important;
+      }
+      body.player-page.fx-theater-mode .link-tools .fx-act-theater {
+        border: 1px solid #f59e0b !important;
+        background: rgba(245, 158, 11, 0.18) !important;
+        color: #fbbf24 !important;
+      }
+      body.player-page.fx-theater-mode .link-tools .fx-act-mark {
+        border: 1px solid rgba(245, 158, 11, 0.45) !important;
+        background: rgba(245, 158, 11, 0.12) !important;
+        color: #f59e0b !important;
+      }
+      body.player-page.fx-theater-mode .link-tools .fx-act-mgr {
+        border: 1px solid rgba(148, 163, 184, 0.25) !important;
+        background: rgba(30, 41, 59, 0.72) !important;
+        color: #94a3b8 !important;
+      }
+
+      /* 关灯模式下：剧集小方块彻底压暗 */
+      body.player-page.fx-theater-mode #episodesList.episode-grid button,
+      body.player-page.fx-theater-mode #episodesList.episode-grid a {
+        background: #111827 !important;
+        border: 1px solid rgba(148, 163, 184, 0.14) !important;
+        color: #94a3b8 !important;
+      }
+      body.player-page.fx-theater-mode #episodesList.episode-grid button.active,
+      body.player-page.fx-theater-mode #episodesList.episode-grid a.active,
+      body.player-page.fx-theater-mode #episodesList.episode-grid .is-active {
+        border-color: #38bdf8 !important;
+        background: rgba(56, 189, 248, 0.16) !important;
+        color: #38bdf8 !important;
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
