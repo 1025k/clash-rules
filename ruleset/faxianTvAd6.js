@@ -547,30 +547,32 @@
         overflow: hidden !important;
         text-overflow: ellipsis !important;
       }
-      /* 5. 剧场模式：纯黑遮罩 + 播放器本身全屏置顶 */
+      /* 5. 剧场模式：直接把父容器 .player-card 提升为全屏黑底，彻底避开 z-index 遮挡 */
       body.fx-theater-mode {
         overflow: hidden !important;
       }
-      body.fx-theater-mode::before {
-        content: "" !important;
+      body.fx-theater-mode .player-main > .player-card:first-child {
         position: fixed !important;
         inset: 0 !important;
-        background: #000 !important;
-        z-index: 2147483639 !important;
-      }
-      body.fx-theater-mode #player {
-        position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        right: 0 !important;
-        bottom: 0 !important;
-        width: 100% !important;
+        width: 100vw !important;
         height: 100% !important;
         max-width: none !important;
         max-height: none !important;
         margin: 0 !important;
         padding: 0 !important;
+        border-radius: 0 !important;
+        background: #000 !important;
         z-index: 2147483640 !important;
+      }
+      body.fx-theater-mode .player-box,
+      body.fx-theater-mode #player {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        aspect-ratio: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
         background: #000 !important;
       }
       body.fx-theater-mode #player video {
