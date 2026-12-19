@@ -517,25 +517,58 @@
         background: #000 !important;
       }
 
-      /* 2. 切集栏紧凑圆润 */
+      /* 2. 切集栏：左右按钮 + 中间双行（标题在上，集数/总集数在下） */
       body.player-page .episode-nav {
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
-        padding: 8px 12px !important;
+        gap: 10px !important;
+        padding: 10px 12px !important;
         margin-bottom: 8px !important;
         border-radius: 12px !important;
       }
       body.player-page .episode-nav button {
-        padding: 6px 14px !important;
+        flex-shrink: 0 !important;
+        padding: 7px 14px !important;
         border-radius: 999px !important;
         font-size: 12px !important;
         font-weight: 600 !important;
         line-height: 1.2 !important;
+        white-space: nowrap !important;
+        border: 1px solid rgba(56, 189, 248, 0.35) !important;
+        background: rgba(56, 189, 248, 0.1) !important;
+        color: #0284c7 !important;
+        transition: all 0.15s ease !important;
+      }
+      body.player-page .episode-nav button:active {
+        transform: scale(0.95) !important;
+      }
+      body.player-page .episode-nav .fx-nav-center {
+        flex: 1 !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        text-align: center !important;
+      }
+      body.player-page .fx-nav-title {
+        width: 100% !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        line-height: 1.25 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        color: #0f172a !important;
       }
       body.player-page #episodeInfo {
-        font-size: 13px !important;
+        font-size: 11px !important;
         font-weight: 500 !important;
+        line-height: 1.2 !important;
+        color: #64748b !important;
+        white-space: nowrap !important;
       }
 
       /* 3. 自动连播栏：统一胶囊风格，重画原站丑开关 */
@@ -648,7 +681,7 @@
         text-align: center !important;
       }
 
-      /* ==================== 5. 关灯剧场模式（直接顶到最顶 + 深黑聚焦） ==================== */
+      /* ==================== 5. 关灯剧场模式（留出舒适边距 + 深黑聚焦） ==================== */
       body.fx-theater-mode {
         background: #05070b !important;
         color: #cbd5e1 !important;
@@ -657,67 +690,33 @@
         display: none !important;
       }
       body.fx-theater-mode .player-main {
-        padding: 0 !important;
-        margin: 0 !important;
+        padding-top: 8px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
         max-width: 100% !important;
       }
       body.fx-theater-mode .player-main > .player-card:first-child {
-        border-radius: 0 !important;
-        margin: 0 0 12px 0 !important;
-        box-shadow: 0 14px 38px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(56, 189, 248, 0.18) !important;
+        border-radius: 10px !important;
+        margin: 0 0 10px 0 !important;
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.14) !important;
       }
       body.fx-theater-mode .player-main > .player-card:not(:first-child) {
-        margin-left: 10px !important;
-        margin-right: 10px !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
         background: #0b1120 !important;
         border: 1px solid rgba(148, 163, 184, 0.12) !important;
         box-shadow: none !important;
       }
       body.fx-theater-mode .episode-nav button {
-        background: rgba(30, 41, 59, 0.7) !important;
+        background: rgba(30, 41, 59, 0.75) !important;
         border: 1px solid rgba(56, 189, 248, 0.28) !important;
         color: #7dd3fc !important;
       }
+      body.fx-theater-mode .fx-nav-title {
+        color: #e2e8f0 !important;
+      }
       body.fx-theater-mode #episodeInfo {
-        color: #94a3b8 !important;
-      }
-      body.fx-theater-mode #autoplayNextButton.autoplay-switch {
-        border-color: rgba(148, 163, 184, 0.25) !important;
-        background: rgba(30, 41, 59, 0.7) !important;
-        color: #cbd5e1 !important;
-      }
-      body.fx-theater-mode #autoplayNextButton[aria-pressed="true"] {
-        border-color: #38bdf8 !important;
-        background: rgba(56, 189, 248, 0.14) !important;
-        color: #38bdf8 !important;
-      }
-      body.fx-theater-mode .link-tools .fx-act-theater {
-        border: 1px solid #f59e0b !important;
-        background: rgba(245, 158, 11, 0.18) !important;
-        color: #fbbf24 !important;
-      }
-      body.fx-theater-mode .link-tools .fx-act-mark {
-        border: 1px solid rgba(245, 158, 11, 0.45) !important;
-        background: rgba(245, 158, 11, 0.1) !important;
-        color: #f59e0b !important;
-      }
-      body.fx-theater-mode .link-tools .fx-act-mgr {
-        border: 1px solid rgba(148, 163, 184, 0.25) !important;
-        background: rgba(30, 41, 59, 0.7) !important;
-        color: #94a3b8 !important;
-      }
-      body.fx-theater-mode #episodesList.episode-grid button,
-      body.fx-theater-mode #episodesList.episode-grid a {
-        background: #111827 !important;
-        border: 1px solid rgba(148, 163, 184, 0.14) !important;
-        color: #94a3b8 !important;
-      }
-      body.fx-theater-mode #episodesList.episode-grid button.active,
-      body.fx-theater-mode #episodesList.episode-grid a.active,
-      body.fx-theater-mode #episodesList.episode-grid .is-active {
-        border-color: #38bdf8 !important;
-        background: rgba(56, 189, 248, 0.16) !important;
-        color: #38bdf8 !important;
+        color: #64748b !important;
       }
     `;
     (document.head || document.documentElement).appendChild(style);
@@ -761,6 +760,16 @@
       epList._fxNumObserved = true;
       new MutationObserver(simplifyEpisodeNumbers).observe(epList, {
         childList: true,
+        subtree: true,
+      });
+    }
+    syncTitleToNav();
+    const titleEl = document.getElementById('videoTitle');
+    if (titleEl && !titleEl._fxTitleObserved) {
+      titleEl._fxTitleObserved = true;
+      new MutationObserver(syncTitleToNav).observe(titleEl, {
+        childList: true,
+        characterData: true,
         subtree: true,
       });
     }
@@ -947,6 +956,32 @@
     if (active) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setTimeout(hideController, 600);
+    }
+  }
+
+  // 把隐藏的 #videoTitle 挪进切集栏中间，和 #episodeInfo 组成双行排版
+  function syncTitleToNav() {
+    const nav = document.querySelector('.episode-nav');
+    const epInfo = document.getElementById('episodeInfo');
+    const titleEl = document.getElementById('videoTitle');
+    if (!nav || !epInfo) return;
+
+    let center = nav.querySelector('.fx-nav-center');
+    if (!center) {
+      center = document.createElement('div');
+      center.className = 'fx-nav-center';
+
+      const titleSpan = document.createElement('div');
+      titleSpan.className = 'fx-nav-title';
+
+      nav.insertBefore(center, epInfo);
+      center.append(titleSpan, epInfo);
+    }
+
+    const titleSpan = center.querySelector('.fx-nav-title');
+    const rawTitle = titleEl ? titleEl.textContent.trim() : '';
+    if (titleSpan && rawTitle && titleSpan.textContent !== rawTitle) {
+      titleSpan.textContent = rawTitle;
     }
   }
   
