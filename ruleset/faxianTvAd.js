@@ -612,8 +612,6 @@
   }
 
   // ==================== 分辨率突变检测（自动跳过 + 自动入库） ====================
-  let mainRes = ''; // 记录主片分辨率，例如 "1920x1080"
-  let resDurations = {}; // 简单统计各分辨率停留时长
   
   function checkResolutionAd(video) {
     if (!video || !video.videoWidth || !video.videoHeight || !activeBlocks.length) return;
