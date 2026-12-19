@@ -803,25 +803,18 @@
     }
   }
 
-  // ==================== 剧场模式切换 ====================
+  // ==================== 剧场模式切换（关灯影院布局） ====================
   function toggleTheaterMode() {
     const active = document.body.classList.toggle('fx-theater-mode');
+    const btn = document.querySelector('.fx-act-theater');
+    if (btn) {
+      btn.textContent = active ? '开灯' : '剧场';
+    }
     if (active) {
-      let exitBtn = document.getElementById('fx-theater-exit');
-      if (!exitBtn) {
-        exitBtn = document.createElement('button');
-        exitBtn.id = 'fx-theater-exit';
-        exitBtn.type = 'button';
-        exitBtn.textContent = '退出剧场';
-        exitBtn.addEventListener('click', () => {
-          document.body.classList.remove('fx-theater-mode');
-        });
-        document.body.appendChild(exitBtn);
-      }
-      setTimeout(hideController, 800);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(hideController, 600);
     }
   }
-
   function init() {
     if (document.body && document.body.classList.contains('player-page')) {
       enhancePlayerPage();
