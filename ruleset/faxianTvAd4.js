@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         发现TV 手机端 M3U8 去广告 + 布局优化（Soul 版）
 // @namespace    https://faxiantv.cc/
-// @version      1.3.2
+// @version      1.3.3
 // @description  同步劫持清洗 m3u8 广告，播放器吸顶固定，剧集改为紧凑 5 列小方块，将「标广告 / 广告库」整合进自动连播栏并移除「复制链接」
 // @match        *://faxiantv.cc/*
 // @match        *://*.faxiantv.cc/*
@@ -547,6 +547,54 @@
         overflow: hidden !important;
         text-overflow: ellipsis !important;
       }
+      /* 5. 剧场模式：全屏黑底铺满可视区域，不触发系统播放器接管 */
+      body.fx-theater-mode {
+        overflow: hidden !important;
+        background: #000 !important;
+      }
+      body.fx-theater-mode .player-main > .player-card:first-child {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2147483640 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #000 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      body.fx-theater-mode #player {
+        width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100vh !important;
+        background: #000 !important;
+      }
+      /* 剧场模式右上角悬浮退出按钮 */
+      #fx-theater-exit {
+        display: none;
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        z-index: 2147483646;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(15, 23, 42, 0.55);
+        color: #f8fafc;
+        font-size: 12px;
+        backdrop-filter: blur(4px);
+      }
+      body.fx-theater-mode #fx-theater-exit {
+        display: block;
+      }
+      /* 剧场按钮样式 */
+      body.player-page .link-tools .fx-act-theater {
+        border: 1px solid #38bdf8 !important;
+        background: rgba(56, 189, 248, 0.14) !important;
+        color: #38bdf8 !important;
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -561,6 +609,12 @@
       const wrap = document.createElement('div');
       wrap.className = 'fx-inline-actions';
 
+      const theaterBtn = document.createElement('button');
+      theaterBtn.type = 'button';
+      theaterBtn.className = 'fx-act-btn fx-act-theater';
+      theaterBtn.textContent = '剧场';
+      theaterBtn.addEventListener('click', toggleTheaterMode);
+
       const markBtn = document.createElement('button');
       markBtn.type = 'button';
       markBtn.className = 'fx-act-btn fx-act-mark';
@@ -573,7 +627,7 @@
       mgrBtn.textContent = '广告库';
       mgrBtn.addEventListener('click', openAdManager);
 
-      wrap.append(markBtn, mgrBtn);
+      wrap.append(theaterBtn, markBtn, mgrBtn);
       linkTools.appendChild(wrap);
     }
   }
@@ -724,6 +778,25 @@
     const dp = document.getElementById('player');
     if (dp && !dp.classList.contains('dplayer-hide-controller')) {
       dp.classList.add('dplayer-hide-controller');
+    }
+  }
+
+  // ==================== 剧场模式切换 ====================
+  function toggleTheaterMode() {
+    const active = document.body.classList.toggle('fx-theater-mode');
+    if (active) {
+      let exitBtn = document.getElementById('fx-theater-exit');
+      if (!exitBtn) {
+        exitBtn = document.createElement('button');
+        exitBtn.id = 'fx-theater-exit';
+        exitBtn.type = 'button';
+        exitBtn.textContent = '退出剧场';
+        exitBtn.addEventListener('click', () => {
+          document.body.classList.remove('fx-theater-mode');
+        });
+        document.body.appendChild(exitBtn);
+      }
+      setTimeout(hideController, 800);
     }
   }
 
