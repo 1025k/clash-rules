@@ -206,7 +206,7 @@
     out.push('#EXT-X-ENDLIST');
     activeBlocks = kept;
 
-    toast(`已自动过滤 ${removed} 个广告切片（约 ${removedSec.toFixed(0)}s）`);
+    toast(`过滤 ${removed} 个ad切片（约 ${removedSec.toFixed(0)}s）`);
     return out.join('\n');
   }
 
@@ -476,11 +476,14 @@
       video.play().then(() => {
         lastAutoPlayUrl = curSrc;
         lastEpisodeText = curEp;
+        // 播放成功后延迟 1.2 秒隐藏控制条
+        setTimeout(hideController, 1200);
       }).catch(() => {
         video.muted = true;
         video.play().then(() => {
           lastAutoPlayUrl = curSrc;
           lastEpisodeText = curEp;
+          setTimeout(hideController, 1200);
           toast('浏览器限制自动发声，已静音自动播放');
         }).catch(() => {});
       });
@@ -600,6 +603,19 @@
       attributes: true,
       attributeFilter: ['class'],
     });
+  }
+
+  // ==================== 自动隐藏 DPlayer 控制条 ====================
+  function hideController() {
+    // 1. 清除当前焦点，避免控制条因聚焦一直显示
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+    // 2. 给 DPlayer 容器加上隐藏控制条的原生类名
+    const dp = document.getElementById('player');
+    if (dp && !dp.classList.contains('dplayer-hide-controller')) {
+      dp.classList.add('dplayer-hide-controller');
+    }
   }
 
   function init() {
