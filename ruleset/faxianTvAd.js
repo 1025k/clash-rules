@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         发现TV 手机端 M3U8 去广告 + 布局优化（Soul 版）
 // @namespace    https://faxiantv.cc/
-// @version      1.2.0
+// @version      1.3.0
 // @description  同步劫持清洗 m3u8 广告，播放器吸顶固定，剧集改为紧凑 5 列小方块，将「标广告 / 广告库」整合进自动连播栏并移除「复制链接」
 // @match        *://faxiantv.cc/*
 // @match        *://*.faxiantv.cc/*
