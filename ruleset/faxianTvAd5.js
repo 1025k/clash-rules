@@ -547,29 +547,36 @@
         overflow: hidden !important;
         text-overflow: ellipsis !important;
       }
-      /* 5. 剧场模式：全屏黑底铺满可视区域，不触发系统播放器接管 */
+      /* 5. 剧场模式：纯黑遮罩 + 播放器本身全屏置顶 */
       body.fx-theater-mode {
         overflow: hidden !important;
-        background: #000 !important;
       }
-      body.fx-theater-mode .player-main > .player-card:first-child {
+      body.fx-theater-mode::before {
+        content: "" !important;
         position: fixed !important;
         inset: 0 !important;
-        z-index: 2147483640 !important;
-        margin: 0 !important;
-        padding: 0 !important;
         background: #000 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
+        z-index: 2147483639 !important;
       }
       body.fx-theater-mode #player {
-        width: 100vw !important;
-        height: 100dvh !important;
-        max-height: 100vh !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        z-index: 2147483640 !important;
         background: #000 !important;
+      }
+      body.fx-theater-mode #player video {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain !important;
       }
       /* 剧场模式右上角悬浮退出按钮 */
       #fx-theater-exit {
@@ -580,8 +587,8 @@
         z-index: 2147483646;
         padding: 6px 12px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: rgba(15, 23, 42, 0.65);
         color: #f8fafc;
         font-size: 12px;
         backdrop-filter: blur(4px);
