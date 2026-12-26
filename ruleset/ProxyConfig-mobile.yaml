@@ -89,6 +89,7 @@ dns:
     +.bbkss.org: https://223.5.5.5/dns-query#DIRECT
     +.owolist.cn: https://223.5.5.5/dns-query#DIRECT
     +.qinyues4.cc: https://223.5.5.5/dns-query#DIRECT
+    +.bygcloud.com: https://223.5.5.5/dns-query#DIRECT
     +.todust.cc: https://223.5.5.5/dns-query#DIRECT
     +.yangliq.com: https://223.5.5.5/dns-query#DIRECT
     rule-set:mihomo_nameserver_policy_alibaba: https://223.5.5.5/dns-query#DIRECT
@@ -192,6 +193,7 @@ proxy-groups:
   - {name: 🔍 Google&Play, type: select, proxies: [🎯 节点选择, 🇺🇸 - 美国M, 🇭🇰 - 香港M, 🇹🇼 - 台湾M, 🇯🇵 - 日本M, 🇸🇬 - 新加坡M, 🌐 - 其他M], icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/Google.png}
   - {name: 📺 Youtube, type: select, proxies: [🎯 节点选择, 🇺🇸 - 美国M, 🇭🇰 - 香港A, 🇯🇵 - 日本A, 🇸🇬 - 新加坡A, 🇺🇸 - 美国A], icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/Streaming.png}
   - {name: 🎵 TikTok, type: select, proxies: [🎯 节点选择, 🇹🇼 - 台湾M, 🇯🇵 - 日本M, 🇸🇬 - 新加坡M, 🇺🇸 - 美国M, 🌐 - 其他M], icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/TikTok.png}
+  - {name: 🐱 Github, type: select, proxies: [🎯 节点选择, 🇹🇼 - 台湾M, 🇯🇵 - 日本M, 🇸🇬 - 新加坡M, 🇺🇸 - 美国M, 🌐 - 其他M], icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/Kuai.png}
 
   # 地区分组
   - {name: 🇭🇰 - 香港A, <<: *UrlTest, filter: *FilterHK, icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/HK.png}
@@ -244,7 +246,7 @@ rule-providers:
     path: zhang/sukkaw_ruleset/cdn_domainset.txt
 
   cdn_non_ip:
-    <<: *RuleSet_domain
+    <<: *RuleSet_classical
     url: https://ruleset.skk.moe/Clash/non_ip/cdn.txt
     path: zhang/sukkaw_ruleset/cdn_non_ip.txt
 
@@ -308,6 +310,11 @@ rule-providers:
     url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/gemini.txt
     path: zhang/myruleset/gemini.txt
 
+  github:
+    <<: *RuleSet_classical
+    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/github.txt
+    path: zhang/myruleset/github.txt
+
   googlebase:
     <<: *RuleSet_classical
     url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/googlebase.txt
@@ -329,7 +336,7 @@ rule-providers:
     path: zhang/sukkaw_ruleset/download_domainset.txt
 
   download_non_ip:
-    <<: *RuleSet_domain
+    <<: *RuleSet_classical
     url: https://ruleset.skk.moe/Clash/non_ip/download.txt
     path: zhang/sukkaw_ruleset/download_non_ip.txt
 
@@ -446,20 +453,25 @@ rules:
   - RULE-SET,lan_non_ip,DIRECT
 
   ### 2. 广告阻断
+  - RULE-SET,reject_non_ip_drop,REJECT-DROP
   - RULE-SET,reject_non_ip,REJECT
   - RULE-SET,reject_domainset,REJECT
-  - RULE-SET,reject_non_ip_drop,REJECT-DROP
   - RULE-SET,reject_non_ip_no_drop,REJECT
 
+  ### 2.5 Gemini&Google Play
+  - RULE-SET,gemini,✨ Gemini&Labs
+  - RULE-SET,ai_non_ip,🤖 AIGC
+  - RULE-SET,googleplay,🔍 Google&Play
+  - RULE-SET,youtube,📺 Youtube
+  - RULE-SET,stream_non_ip,📺 GlobalMedia
+  - RULE-SET,googlebase,🔍 Google&Play
+
+  ### Github
+  - RULE-SET,github,🐱 Github
+  
   ### 3. 海外核心高频服务
   - RULE-SET,telegram_non_ip,✈️ Telegram
   - RULE-SET,tiktok,🎵 TikTok
-  - RULE-SET,ai_non_ip,🤖 AIGC
-  - RULE-SET,youtube,📺 GlobalMedia
-  - RULE-SET,gemini,✨ Gemini&Labs
-  - RULE-SET,googleplay,🔍 Google&Play
-  - RULE-SET,stream_non_ip,📺 GlobalMedia
-  - RULE-SET,googlebase,🔍 Google&Play
 
   ### 4. CDN 加速与特定直连
   - RULE-SET,cdn_domainset,🎯 节点选择
@@ -492,7 +504,7 @@ rules:
   - RULE-SET,china_ip,DIRECT
 
   ### 10. 境内兜底
-  - GEOIP,CN,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
 
   ### 11. 最终兜底
   - MATCH,🎯 节点选择
