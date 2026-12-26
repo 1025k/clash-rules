@@ -1,7 +1,7 @@
 # ============================================================================
 # Mihomo 优化配置 V2 - 多端口分流版
 # ============================================================================
-
+# Update:261226
 # ==================== 全局配置 ====================
 mixed-port: 7890
 allow-lan: false
@@ -216,7 +216,7 @@ rule-providers:
     url: https://ruleset.skk.moe/Clash/domainset/cdn.txt
     path: zhang/sukkaw_ruleset/cdn_domainset.txt
   cdn_non_ip:
-    <<: *RuleSet_domain
+    <<: *RuleSet_classical
     url: https://ruleset.skk.moe/Clash/non_ip/cdn.txt
     path: zhang/sukkaw_ruleset/cdn_non_ip.txt
 
@@ -296,7 +296,7 @@ rule-providers:
     url: https://ruleset.skk.moe/Clash/domainset/download.txt
     path: zhang/sukkaw_ruleset/download_domainset.txt
   download_non_ip:
-    <<: *RuleSet_domain
+    <<: *RuleSet_classical
     url: https://ruleset.skk.moe/Clash/non_ip/download.txt
     path: zhang/sukkaw_ruleset/download_non_ip.txt
 
@@ -412,19 +412,20 @@ rules:
   - RULE-SET,lan_non_ip,DIRECT
 
   ### 2. 广告阻断
+  - RULE-SET,reject_non_ip_drop,REJECT-DROP
   - RULE-SET,reject_non_ip,REJECT
   - RULE-SET,reject_domainset,REJECT
-  - RULE-SET,reject_non_ip_drop,REJECT-DROP
   - RULE-SET,reject_non_ip_no_drop,REJECT
 
   ### 3. 海外核心高频服务
   - RULE-SET,telegram_non_ip,✈️ Telegram
-  - RULE-SET,youtube,📺 GlobalMedia
   - RULE-SET,gemini,✨ Gemini&Labs
+  - RULE-SET,ai_non_ip,🤖 AIGC
   - RULE-SET,googleplay,🔍 Google&Play
+  - RULE-SET,youtube,📺 Youtube
   - RULE-SET,stream_non_ip,📺 GlobalMedia
   - RULE-SET,googlebase,🔍 Google&Play
-  - RULE-SET,ai_non_ip,🤖 AIGC
+  
 
   ### 4. CDN 加速与特定直连
   - RULE-SET,cdn_domainset,🎯 节点选择
