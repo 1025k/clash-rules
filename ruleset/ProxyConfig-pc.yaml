@@ -143,6 +143,7 @@ proxy-groups:
   - {name: ✨ Gemini&Labs, type: select, proxies: [🎯 节点选择, 🇺🇸 - 美国M, 🇭🇰 - 香港M, 🇹🇼 - 台湾M, 🇯🇵 - 日本M, 🇸🇬 - 新加坡M, 🌐 - 其他M], icon: https://raw.githubusercontent.com/Orz-3/mini/master/Color/Google.png}
   - {name: 🔍 Google&Play, type: select, proxies: [🎯 节点选择, 🇺🇸 - 美国M, 🇭🇰 - 香港M, 🇹🇼 - 台湾M, 🇯🇵 - 日本M, 🇸🇬 - 新加坡M, 🌐 - 其他M], icon: https://raw.githubusercontent.com/Orz-3/mini/master/Color/Google.png}
   - {name: 📺 Youtube, type: select, proxies: [🎯 节点选择, 🇺🇸 - 美国M, 🇭🇰 - 香港A, 🇯🇵 - 日本A, 🇸🇬 - 新加坡A, 🇺🇸 - 美国A], icon: https://raw.githubusercontent.com/Orz-3/mini/master/Color/Streaming.png}
+  - {name: 🐱 Github, type: select, proxies: [🎯 节点选择, 🇹🇼 - 台湾M, 🇯🇵 - 日本M, 🇸🇬 - 新加坡M, 🇺🇸 - 美国M, 🌐 - 其他M], icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/Kuai.png}
   - {name: ☛ - 直连, type: select, proxies: [DIRECT], icon: https://raw.githubusercontent.com/Orz-3/mini/master/Color/XD.png}
   # 🇭🇰 香港
   - {name: 🇭🇰 - 香港A, <<: *UrlTest, filter: *FilterHK, icon: https://raw.githubusercontent.com/Orz-3/mini/master/Color/HK.png}
@@ -274,7 +275,12 @@ rule-providers:
     <<: *RuleSet_classical
     url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/gemini.txt
     path: zhang/myruleset/gemini.txt
-    
+
+  github:
+    <<: *RuleSet_classical
+    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/github.txt
+    path: zhang/myruleset/github.txt
+  
   googlebase:
     <<: *RuleSet_classical
     url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/googlebase.txt
@@ -425,7 +431,8 @@ rules:
   - RULE-SET,youtube,📺 Youtube
   - RULE-SET,stream_non_ip,📺 GlobalMedia
   - RULE-SET,googlebase,🔍 Google&Play
-  
+  ### Github
+  - RULE-SET,github,🐱 Github
 
   ### 4. CDN 加速与特定直连
   - RULE-SET,cdn_domainset,🎯 节点选择
