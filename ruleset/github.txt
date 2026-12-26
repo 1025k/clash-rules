@@ -1,0 +1,49 @@
+# GitHub ecosystem
+# Update：261226
+# Format: classical / text
+
+# ==================================================
+# Core & Web Interface
+# ==================================================
+DOMAIN-SUFFIX,github.com
+DOMAIN-SUFFIX,github.io
+DOMAIN-SUFFIX,github.blog
+DOMAIN-SUFFIX,github.dev
+DOMAIN-SUFFIX,github.community
+DOMAIN-SUFFIX,githubstatus.com
+DOMAIN-SUFFIX,githubassets.com
+DOMAIN-SUFFIX,githubusercontent.com
+DOMAIN-SUFFIX,githubapp.com
+DOMAIN-SUFFIX,ghcr.io
+DOMAIN-SUFFIX,git.io
+
+# ==================================================
+# GitHub Releases / Packages / Storage
+# ==================================================
+DOMAIN-SUFFIX,objects.githubusercontent.com
+DOMAIN-SUFFIX,raw.githubusercontent.com
+DOMAIN-SUFFIX,codeload.github.com
+DOMAIN-SUFFIX,github-releases.githubusercontent.com
+DOMAIN-SUFFIX,github-cloud.s3.amazonaws.com
+DOMAIN-SUFFIX,github-production-release-asset-2e65be.s3.amazonaws.com
+DOMAIN-SUFFIX,github-production-user-asset-6210df.s3.amazonaws.com
+DOMAIN-SUFFIX,github-production-repository-file-5c1aeb.s3.amazonaws.com
+
+# ==================================================
+# GitHub Copilot
+# ==================================================
+DOMAIN-SUFFIX,githubcopilot.com
+DOMAIN,api.githubcopilot.com
+DOMAIN,copilot-proxy.githubusercontent.com
+DOMAIN,copilot-telemetry.githubusercontent.com
+DOMAIN,origin-tracker.githubusercontent.com
+
+# ==================================================
+# Codespaces & Actions
+# ==================================================
+DOMAIN-SUFFIX,github.dev
+DOMAIN-SUFFIX,app.github.dev
+DOMAIN-SUFFIX,vscode.dev
+DOMAIN-SUFFIX,actions.githubusercontent.com
+DOMAIN-SUFFIX,pipelines.actions.githubusercontent.com
+DOMAIN-SUFFIX,results-receiver.actions.githubusercontent.com
