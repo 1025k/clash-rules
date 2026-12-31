@@ -1,10 +1,10 @@
 # Google AI ecosystem
 # Format: classical / text
-# Update：261226
-# Shared Google login and generic static resources remain in google.list.
+# Update: 2612311042
+# Shared Google login and generic static resources remain in googlebase.txt.
 
 # ==================================================
-# Gemini
+# Gemini (Web & Mobile App & Voice/Live)
 # ==================================================
 DOMAIN-SUFFIX,gemini.google.com
 DOMAIN-SUFFIX,gemini.google
@@ -19,20 +19,25 @@ DOMAIN,subscriptionsfirstparty-pa.googleapis.com
 DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com
 DOMAIN-SUFFIX,geller-pa.googleapis.com
 
+# Gemini Mobile Voice / Live / Assistant bridge
+DOMAIN,speechs3proto2-pa.googleapis.com
+DOMAIN,assistant-s3-pa.googleapis.com
+DOMAIN,opa-pa.googleapis.com
+DOMAIN,opa-pa.clients6.google.com
+
 # Gemini in Google Workspace apps (Gmail, Docs, Drive side panel)
 DOMAIN,appsgenaiserver-pa.clients.google.com
 DOMAIN,appsgenaiserver-pa.clients6.google.com
 DOMAIN,appsgenaiserver-pa.googleapis.com
 
-# Supplemental entries retained from the original configuration
-DOMAIN,jnn-pa.googleapis.com
+# Supplemental entries
 DOMAIN,waa-pa.clients6.google.com
 
 # ==================================================
 # Google AI Studio / Gemini API
 # ==================================================
-DOMAIN,ai.dev
-DOMAIN,ai.google.dev
+DOMAIN-SUFFIX,ai.dev
+DOMAIN-SUFFIX,ai.google.dev
 DOMAIN-SUFFIX,ai.studio
 DOMAIN-SUFFIX,aistudio.google.com
 DOMAIN-SUFFIX,makersuite.google.com
@@ -79,6 +84,7 @@ DOMAIN-SUFFIX,notebook.google.com
 DOMAIN,notebooklm-pa.googleapis.com
 DOMAIN,notebooklm.googleapis.com
 DOMAIN-SUFFIX,labstailwind.pa.googleapis.com
+DOMAIN-SUFFIX,tailwind-pa.googleapis.com
 
 # ==================================================
 # Jules
@@ -89,7 +95,9 @@ DOMAIN-SUFFIX,jules.google.com
 # ==================================================
 # Stitch
 # ==================================================
+DOMAIN-SUFFIX,stitch.google.com
 DOMAIN-SUFFIX,stitch.withgoogle.com
+DOMAIN,stitch.googleapis.com
 
 # ==================================================
 # Developer AI services / Gemini Code Assist
@@ -112,6 +120,7 @@ DOMAIN,antigravity.static.usercontent.goog
 # Google AI / DeepMind information portals
 # ==================================================
 DOMAIN-SUFFIX,g.ai
+DOMAIN-SUFFIX,google.ai
 DOMAIN-SUFFIX,gemma.ai
 DOMAIN-SUFFIX,generativeai.google
 DOMAIN-SUFFIX,deepmind.google
