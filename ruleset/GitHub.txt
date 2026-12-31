@@ -1,0 +1,47 @@
+# GitHub ecosystem (Web, Mobile App, Releases, Copilot & Codespaces)
+# Format: classical / text
+# Update: 2612311040
+
+# ==================================================
+# Core & Web Interface (自动涵盖 raw/objects/actions/codeload 等所有子域)
+# ==================================================
+DOMAIN-SUFFIX,github.com
+DOMAIN-SUFFIX,github.io
+DOMAIN-SUFFIX,github.ai
+DOMAIN-SUFFIX,github.blog
+DOMAIN-SUFFIX,github.dev
+DOMAIN-SUFFIX,github.community
+DOMAIN-SUFFIX,github.careers
+DOMAIN-SUFFIX,githubstatus.com
+DOMAIN-SUFFIX,githubassets.com
+DOMAIN-SUFFIX,githubusercontent.com
+DOMAIN-SUFFIX,githubapp.com
+DOMAIN-SUFFIX,githubnext.com
+DOMAIN-SUFFIX,githubuniverse.com
+DOMAIN-SUFFIX,ghcr.io
+DOMAIN-SUFFIX,git.io
+DOMAIN-SUFFIX,repo.new
+DOMAIN-SUFFIX,gist.new
+
+# ==================================================
+# Captcha & Auth Verification (防登录/操作人机验证转圈)
+# ==================================================
+DOMAIN-SUFFIX,octocaptcha.com
+DOMAIN-SUFFIX,arkoselabs.com
+
+# ==================================================
+# Releases / LFS / Actions Artifacts Cloud Storage (通杀所有随机哈希 S3 桶)
+# ==================================================
+DOMAIN-SUFFIX,github-cloud.s3.amazonaws.com
+DOMAIN-KEYWORD,github-production-
+
+# ==================================================
+# GitHub Copilot
+# ==================================================
+DOMAIN-SUFFIX,githubcopilot.com
+
+# ==================================================
+# Codespaces & Web Editor Tunnels
+# ==================================================
+DOMAIN-SUFFIX,vscode.dev
+DOMAIN-SUFFIX,devtunnels.ms
