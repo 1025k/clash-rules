@@ -1,0 +1,50 @@
+# YouTube & YouTube Music ecosystem
+# Format: classical / text
+# Update: 261231
+
+# ==================================================
+# YouTube 核心主域、短链与周边站点
+# ==================================================
+DOMAIN-SUFFIX,youtube.com
+DOMAIN-SUFFIX,youtu.be
+DOMAIN-SUFFIX,yt.be
+DOMAIN-SUFFIX,youtube
+DOMAIN-SUFFIX,youtube-nocookie.com
+DOMAIN-SUFFIX,youtubekids.com
+DOMAIN-SUFFIX,youtubegaming.com
+DOMAIN-SUFFIX,youtubeeducation.com
+DOMAIN-SUFFIX,youtubemobilesupport.com
+DOMAIN-SUFFIX,withyoutube.com
+
+# ==================================================
+# 视频流媒体分发核心 (CDN)
+# ==================================================
+DOMAIN-SUFFIX,googlevideo.com
+
+# ==================================================
+# 缩略图、频道头像与静态资源 (补齐 yt4 分片与 .cn 回退)
+# ==================================================
+DOMAIN-SUFFIX,ytimg.com
+DOMAIN-SUFFIX,ggpht.cn
+DOMAIN-SUFFIX,yt3.ggpht.com
+DOMAIN-SUFFIX,yt4.ggpht.com
+DOMAIN-SUFFIX,yt3.googleusercontent.com
+DOMAIN-SUFFIX,yt4.googleusercontent.com
+
+# ==================================================
+# YouTube 专属 API 与播放器防爬鉴权
+# ==================================================
+DOMAIN-SUFFIX,youtubei.googleapis.com
+DOMAIN-SUFFIX,youtube.googleapis.com
+DOMAIN-SUFFIX,youtubeembeddedplayer.googleapis.com
+DOMAIN,yt-player.googleapis.com
+DOMAIN,jnn-pa.googleapis.com
+
+# ==================================================
+# Google 托管的 YouTube 底层调度端点
+# ==================================================
+DOMAIN,video.google.com
+DOMAIN-SUFFIX,youtube-ui.l.google.com
+DOMAIN-SUFFIX,wide-youtube.l.google.com
+DOMAIN-SUFFIX,ytimg.l.google.com
+DOMAIN-SUFFIX,yt-video-upload.l.google.com
