@@ -1,0 +1,24 @@
+# Google Base Services
+# Format: classical / text
+# Update: 2612311036
+
+# Google 顶级域名与核心主域
+DOMAIN-SUFFIX,google
+DOMAIN-SUFFIX,google.com
+DOMAIN-SUFFIX,googleapis.com
+DOMAIN-SUFFIX,goog
+
+# 常见区域搜索后缀与短链（防漏入 global_non_ip）
+DOMAIN-SUFFIX,google.com.hk
+DOMAIN-SUFFIX,google.com.tw
+DOMAIN-SUFFIX,google.co.jp
+DOMAIN-SUFFIX,google.com.sg
+DOMAIN-SUFFIX,google.co.uk
+DOMAIN-SUFFIX,goo.gl
+DOMAIN-SUFFIX,g.co
+
+# Google 通用静态资源、字体、头像与用户内容图床
+DOMAIN-SUFFIX,gstatic.com
+DOMAIN-SUFFIX,googleusercontent.com
+DOMAIN-SUFFIX,ggpht.com
+DOMAIN-SUFFIX,recaptcha.net
