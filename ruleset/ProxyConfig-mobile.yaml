@@ -317,32 +317,33 @@ rule-providers:
     <<: *RuleSet_classical
     url: https://ruleset.skk.moe/Clash/non_ip/microsoft.txt
     path: zhang/sukkaw_ruleset/microsoft_non_ip.txt
-
+  ## ----------------------------  我的仓库规则 ---------------------------
   gemini:
     <<: *RuleSet_classical
-    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/gemini.txt
+    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/Gemini.txt
     path: zhang/myruleset/gemini.txt
 
   github:
     <<: *RuleSet_classical
-    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/github.txt
+    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/GitHub.txt
     path: zhang/myruleset/github.txt
 
   googlebase:
     <<: *RuleSet_classical
-    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/googlebase.txt
+    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/GoogleBase.txt
     path: zhang/myruleset/googlebase.txt
 
   youtube:
     <<: *RuleSet_classical
-    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/youtube.txt
+    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/Youtube.txt
     path: zhang/myruleset/youtube.txt
 
   googleplay:
     <<: *RuleSet_classical
-    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/googleplay.txt
+    url: https://cdn.jsdelivr.net/gh/1025k/clash-rules/ruleset/GooglePlay.txt
     path: zhang/myruleset/googleplay.txt
-
+    
+  ## ---------------------------- -------------------- ---------------------------
   download_domainset:
     <<: *RuleSet_domain
     url: https://ruleset.skk.moe/Clash/domainset/download.txt
@@ -450,7 +451,7 @@ rules:
   - RULE-SET,reject_domainset,REJECT
   - RULE-SET,reject_non_ip_no_drop,REJECT
 
-  ### 2.5 Gemini&Google Play
+  ### 2.5 AI & Google 细分生态（从专到宽，防截胡）
   - RULE-SET,gemini,✨ Gemini&Labs
   - RULE-SET,ai_non_ip,🤖 AIGC
   - RULE-SET,googleplay,🔍 Google&Play
@@ -458,36 +459,32 @@ rules:
   - RULE-SET,stream_non_ip,📺 GlobalMedia
   - RULE-SET,googlebase,🔍 Google&Play
 
-  ### Github
+  ### 3. 海外核心高频服务与开发
   - RULE-SET,github,🐱 Github
-  
-  ### 3. 海外核心高频服务
   - RULE-SET,telegram_non_ip,✈️ Telegram
   - RULE-SET,tiktok,🎵 TikTok
 
-  ### 4. CDN 加速与特定直连
-  - RULE-SET,cdn_domainset,🎯 节点选择
-  - RULE-SET,cdn_non_ip,🎯 节点选择
-
-  ### 5. 苹果 / 微软生态（CDN 优先直连）
+  ### 4. 苹果 / 微软生态（CDN 优先直连，防下方通用 CDN 规则抢占）
   - RULE-SET,apple_cn_non_ip,DIRECT
   - RULE-SET,apple_cdn,DIRECT
   - RULE-SET,apple_services,🍎 AppleService
   - RULE-SET,microsoft_cdn_non_ip,DIRECT
   - RULE-SET,microsoft_non_ip,Ⓜ️ MicrosoftService
 
-  ### 6. 系统/软件大文件下载
+  ### 5. 通用海外 CDN 与大文件下载
+  - RULE-SET,cdn_domainset,🎯 节点选择
+  - RULE-SET,cdn_non_ip,🎯 节点选择
   - RULE-SET,download_domainset,🎯 节点选择
   - RULE-SET,download_non_ip,🎯 节点选择
 
-  ### 7. 国内已知直连域名
+  ### 6. 国内已知直连域名
   - RULE-SET,domestic_non_ip,DIRECT
   - RULE-SET,direct_non_ip,DIRECT
 
-  ### 8. 泛外网域名
+  ### 7. 泛外网域名
   - RULE-SET,global_non_ip,🎯 节点选择
 
-  ### 9. IP 类规则
+  ### 8. IP 类规则（仅漏过上方所有域名规则的流量才会走到这里）
   - RULE-SET,reject_ip,REJECT
   - RULE-SET,telegram_ip,✈️ Telegram
   - RULE-SET,stream_ip,📺 GlobalMedia
@@ -495,8 +492,5 @@ rules:
   - RULE-SET,domestic_ip,DIRECT
   - RULE-SET,china_ip,DIRECT
 
-  ### 10. 境内兜底 (前面已有国内地址过滤)
-  #- GEOIP,CN,DIRECT
-
-  ### 11. 最终兜底
+  ### 9. 最终兜底
   - MATCH,🐟 漏网之鱼
