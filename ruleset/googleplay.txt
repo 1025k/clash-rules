@@ -1,20 +1,36 @@
-# Google Play 页面与接口
+# Google Play ecosystem
+# Format: classical / text
+# Update：261231
+
+# ==================================================
+# Google Play 页面与核心接口
+# ==================================================
 DOMAIN,play.google.com
 DOMAIN,play.googleapis.com
 DOMAIN,play-fe.googleapis.com
 DOMAIN-SUFFIX,googleplay.com
 
-# Google Play 专用内容资源
+# ==================================================
+# Google Play 专用内容与图片资源
+# ==================================================
 DOMAIN,play-lh.googleusercontent.com
 DOMAIN,play-games.googleusercontent.com
 DOMAIN,play-apps-features.googleusercontent.com
+DOMAIN,lh3.googleusercontent.com
 
-# Android / Play 相关接口
+# ==================================================
+# Android / GMS 与国内兼容调度接口
+# ==================================================
 DOMAIN-SUFFIX,android.googleapis.com
 DOMAIN-SUFFIX,android.clients.google.com
 DOMAIN,android.apis.google.com
+DOMAIN-SUFFIX,services.googleapis.cn
+DOMAIN-SUFFIX,googleapis.cn
+DOMAIN-SUFFIX,gstatic.cn
 
-# 下载、更新及连接诊断
+# ==================================================
+# 下载、更新及 CDN 节点
+# ==================================================
 DOMAIN-SUFFIX,gvt1.com
 DOMAIN-SUFFIX,gvt2.com
 DOMAIN-SUFFIX,gvt3.com
