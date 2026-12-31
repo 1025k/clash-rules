@@ -1,39 +1,31 @@
-# Google Play ecosystem
+# Google Play & GMS Download ecosystem
 # Format: classical / text
-# Update：261231
+# Update: 2612311035
 
-# ==================================================
-# Google Play 页面与核心接口
-# ==================================================
+# Play 商店核心接口与专属域名
 DOMAIN,play.google.com
 DOMAIN,play.googleapis.com
 DOMAIN,play-fe.googleapis.com
 DOMAIN-SUFFIX,googleplay.com
+DOMAIN-SUFFIX,android.com
 
-# ==================================================
-# Google Play 专用内容与图片资源
-# ==================================================
+# Play 专属图片资源（去掉了通用 lh3，交由 googlebase 统一处理）
 DOMAIN,play-lh.googleusercontent.com
 DOMAIN,play-games.googleusercontent.com
 DOMAIN,play-apps-features.googleusercontent.com
-DOMAIN,lh3.googleusercontent.com
 
-# ==================================================
-# Android / GMS 与国内兼容调度接口
-# ==================================================
+# Android GMS 鉴权与国内 .cn 域名强制拉回代理（配合你主配置的 nameserver-policy 绝配）
 DOMAIN-SUFFIX,android.googleapis.com
 DOMAIN-SUFFIX,android.clients.google.com
 DOMAIN,android.apis.google.com
-DOMAIN-SUFFIX,services.googleapis.cn
 DOMAIN-SUFFIX,googleapis.cn
 DOMAIN-SUFFIX,gstatic.cn
+DOMAIN-SUFFIX,xn--ngstr-lra8j.com
 
-# ==================================================
-# 下载、更新及 CDN 节点
-# ==================================================
+# Play 应用安装包高速下载 CDN
 DOMAIN-SUFFIX,gvt1.com
 DOMAIN-SUFFIX,gvt2.com
 DOMAIN-SUFFIX,gvt3.com
+DOMAIN-SUFFIX,1e100.net
 DOMAIN-SUFFIX,dl.google.com
 DOMAIN,dl-ssl.google.com
-DOMAIN-SUFFIX,xn--ngstr-lra8j.com
