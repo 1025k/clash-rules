@@ -1,7 +1,7 @@
 # ============================================================================
 # Mihomo 优化配置 - 移动设备 (Android / iOS) 专属版
 # ============================================================================
-# Update: 261226
+# Update: 2612311014
 # ==================== 全局配置 ====================
 mixed-port: 7890
 allow-lan: false
@@ -21,7 +21,7 @@ profile:
 # ==================== TUN 配置（移动端流量接管核心） ====================
 tun:
   enable: true
-  stack: gvisor                   # 移动端推荐 gvisor 栈，内存小、连接稳定、兼容性好
+  stack: mixed                   # 移动端推荐 gvisor 栈，内存小、连接稳定、兼容性好
   device: utun
   auto-route: true                # 自动配置全局路由
   auto-detect-interface: true     # 蜂窝/Wi-Fi 切换时自适应底层接口
@@ -29,7 +29,7 @@ tun:
     - any:53
     - tcp://any:53
   strict-route: true              # 严格路由防止明文旁路泄漏
-  mtu: 9000                       # gvisor 下 9000 吞吐高；如极个别 App 异常可降至 1500
+  mtu: 1500                       # gvisor 下 9000 吞吐高；如极个别 App 异常可降至 1500
 
 # ==================== DNS 配置 ====================
 dns:
@@ -38,8 +38,9 @@ dns:
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
   use-hosts: true
-  respect-rules: true
+  respect-rules: false
   cache-algorithm: arc
+  fake-ip-filter-mode: blacklist   # 默认就是 blacklist，显式写明更清晰
   fake-ip-filter:
     - +.m2m
     - injections.adguard.org
@@ -63,6 +64,8 @@ dns:
     - 'time.*.com'
     - 'ntp.*.com'
     - '*.ntp.org.cn'
+    - '+.cmbchina.com'
+    - '+.stun.twilio.com'
 
   default-nameserver:
     - 223.5.5.5
@@ -76,7 +79,7 @@ dns:
   direct-nameserver-follow-policy: true
   direct-nameserver:
     - https://223.5.5.5/dns-query#DIRECT
-    - https://doh.pub/dns-query#DIRECT
+    - https://1.12.12.12/dns-query#DIRECT   # 原来的 doh.pub 改成 IP 形式
 
   # 兜底查询：若有冷门域名漏到底部 IP 判定，强制走代理查询国外 DoH
   nameserver:
@@ -84,18 +87,22 @@ dns:
     - https://8.8.8.8/dns-query#🎯 节点选择
 
   nameserver-policy:
+    +.googleapis.cn: https://1.1.1.1/dns-query#🔍 Google&Play
+    +.gstatic.cn: https://1.1.1.1/dns-query#🔍 Google&Play
+    +.xn--ngstr-lra8j.com: https://1.1.1.1/dns-query#🔍 Google&Play
     +.cn: https://223.5.5.5/dns-query#DIRECT
     +.ip138.com: https://223.5.5.5/dns-query#DIRECT
     +.bbkss.org: https://223.5.5.5/dns-query#DIRECT
     +.owolist.cn: https://223.5.5.5/dns-query#DIRECT
     +.qinyues4.cc: https://223.5.5.5/dns-query#DIRECT
     +.bygcloud.com: https://223.5.5.5/dns-query#DIRECT
+    +.skk.moe: https://223.5.5.5/dns-query#DIRECT
     +.todust.cc: https://223.5.5.5/dns-query#DIRECT
     +.yangliq.com: https://223.5.5.5/dns-query#DIRECT
     rule-set:mihomo_nameserver_policy_alibaba: https://223.5.5.5/dns-query#DIRECT
-    rule-set:mihomo_nameserver_policy_tencent: https://doh.pub/dns-query#DIRECT
-    rule-set:mihomo_nameserver_policy_bilibili: https://doh.pub/dns-query#DIRECT
-    rule-set:mihomo_nameserver_policy_xiaomi: https://doh.pub/dns-query#DIRECT
+    rule-set:mihomo_nameserver_policy_tencent: https://1.12.12.12/dns-query#DIRECT
+    rule-set:mihomo_nameserver_policy_bilibili: https://1.12.12.12/dns-query#DIRECT
+    rule-set:mihomo_nameserver_policy_xiaomi: https://1.12.12.12/dns-query#DIRECT
     rule-set:mihomo_nameserver_policy_bytedance: 180.184.2.2#DIRECT
     rule-set:mihomo_nameserver_policy_baidu: 180.76.76.76#DIRECT
     rule-set:mihomo_nameserver_policy_qihoo360: https://doh.360.cn/dns-query#DIRECT
@@ -110,6 +117,9 @@ dns:
 # ==================== 域名嗅探 ====================
 sniffer:
   enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false
   sniff:
     HTTP:
       ports: [80, 8080-8880]
@@ -194,6 +204,7 @@ proxy-groups:
   - {name: 📺 Youtube, type: select, proxies: [🎯 节点选择, 🇺🇸 - 美国M, 🇭🇰 - 香港A, 🇯🇵 - 日本A, 🇸🇬 - 新加坡A, 🇺🇸 - 美国A], icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/Streaming.png}
   - {name: 🎵 TikTok, type: select, proxies: [🎯 节点选择, 🇹🇼 - 台湾M, 🇯🇵 - 日本M, 🇸🇬 - 新加坡M, 🇺🇸 - 美国M, 🌐 - 其他M], icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/TikTok.png}
   - {name: 🐱 Github, type: select, proxies: [🎯 节点选择, 🇹🇼 - 台湾M, 🇯🇵 - 日本M, 🇸🇬 - 新加坡M, 🇺🇸 - 美国M, 🌐 - 其他M], icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/Kuai.png}
+  - {name: 🐟 漏网之鱼, type: select, proxies: [🎯 节点选择, DIRECT], icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/Final.png}
 
   # 地区分组
   - {name: 🇭🇰 - 香港A, <<: *UrlTest, filter: *FilterHK, icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/HK.png}
@@ -209,9 +220,11 @@ proxy-groups:
   - {name: 🌐 - 其他M, <<: *Select, filter: *FilterOthers, icon: https://cdn.jsdelivr.net/gh/Orz-3/mini/Color/XD.png}
 
 # ==================== 订阅规则模板 ====================
-RuleSet_classical: &RuleSet_classical {type: http, behavior: classical, interval: 43200, format: text, proxy: 🎯 节点选择}
-RuleSet_domain: &RuleSet_domain {type: http, behavior: domain, interval: 43200, format: text, proxy: 🎯 节点选择}
-RuleSet_ipcidr: &RuleSet_ipcidr {type: http, behavior: ipcidr, interval: 43200, format: text, proxy: 🎯 节点选择}
+RuleSet_classical: &RuleSet_classical {type: http, behavior: classical, interval: 43200, format: text, proxy: 🐟 漏网之鱼}
+RuleSet_domain: &RuleSet_domain {type: http, behavior: domain, interval: 43200, format: text, proxy: 🐟 漏网之鱼}
+RuleSet_ipcidr: &RuleSet_ipcidr {type: http, behavior: ipcidr, interval: 43200, format: text, proxy: 🐟 漏网之鱼}
+#RuleSet_mrs_domain: &RuleSet_mrs_domain {type: http, behavior: domain, interval: 43200, format: mrs, proxy: 🐟 漏网之鱼}
+#RuleSet_mrs_ipcidr: &RuleSet_mrs_ipcidr {type: http, behavior: ipcidr, interval: 43200, format: mrs, proxy: 🐟 漏网之鱼}
 
 # ==================== Rule Providers ====================
 rule-providers:
@@ -377,76 +390,55 @@ rule-providers:
 
 # ==================== DNS Policy Rule Providers ====================
   mihomo_nameserver_policy_alibaba:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_alibaba.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/alibaba.txt
-    behavior: classical
-    format: text
-    interval: 43200
+
   mihomo_nameserver_policy_tencent:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_tencent.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/tencent.txt
-    behavior: classical
-    format: text
-    interval: 43200
+
   mihomo_nameserver_policy_bilibili:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_bilibili.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/bilibili.txt
-    behavior: classical
-    format: text
-    interval: 43200
+
   mihomo_nameserver_policy_xiaomi:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_xiaomi.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/xiaomi.txt
-    behavior: classical
-    format: text
-    interval: 43200
+
   mihomo_nameserver_policy_bytedance:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_bytedance.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/bytedance.txt
-    behavior: classical
-    format: text
-    interval: 43200
+
   mihomo_nameserver_policy_baidu:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_baidu.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/baidu.txt
-    behavior: classical
-    format: text
-    interval: 43200
+
   mihomo_nameserver_policy_qihoo360:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_qihoo360.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/qihoo360.txt
-    behavior: classical
-    format: text
-    interval: 43200
+
   mihomo_nameserver_policy_hotspot_captive_portal:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_hotspot_captive_portal.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/hotspot_captive_portal.txt
-    behavior: classical
-    format: text
-    interval: 43200
+
   mihomo_nameserver_policy_lan_without_real_ip:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_lan_without_real_ip.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/lan_without_real_ip.txt
-    behavior: classical
-    format: text
-    interval: 43200
+
   mihomo_nameserver_policy_lan_with_realip:
-    type: http
+    <<: *RuleSet_classical
     path: ./sukkaw_ruleset/mihomo_nameserver_policy_lan_with_realip.txt
     url: https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/lan_with_realip.txt
-    behavior: classical
-    format: text
-    interval: 43200
-
+    
 # ==================== 分流规则 (从上至下依次匹配) ====================
 rules:
   ### 1. 局域网域名放行（防穿透，放首位）
@@ -485,8 +477,8 @@ rules:
   - RULE-SET,microsoft_non_ip,Ⓜ️ MicrosoftService
 
   ### 6. 系统/软件大文件下载
-  - RULE-SET,download_domainset,🇺🇸 - 美国M
-  - RULE-SET,download_non_ip,🇺🇸 - 美国M
+  - RULE-SET,download_domainset,🎯 节点选择
+  - RULE-SET,download_non_ip,🎯 节点选择
 
   ### 7. 国内已知直连域名
   - RULE-SET,domestic_non_ip,DIRECT
@@ -503,8 +495,8 @@ rules:
   - RULE-SET,domestic_ip,DIRECT
   - RULE-SET,china_ip,DIRECT
 
-  ### 10. 境内兜底
-  - GEOIP,CN,DIRECT,no-resolve
+  ### 10. 境内兜底 (前面已有国内地址过滤)
+  #- GEOIP,CN,DIRECT
 
   ### 11. 最终兜底
-  - MATCH,🎯 节点选择
+  - MATCH,🐟 漏网之鱼
